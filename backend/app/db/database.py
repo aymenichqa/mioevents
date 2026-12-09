@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
+"""Tables de la base : événements, vidéos et commentaires."""
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from datetime import date, datetime, timezone
+
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, create_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from app.core.config import DATABASE_URL
 
@@ -10,13 +12,61 @@ Session = sessionmaker(engine)
 
 
 class Base(DeclarativeBase):
-    pass
+    """Base commune de toutes les tables."""
+
+
+def init_db() -> None:
+    """Crée les tables si elles n'existent pas encore."""
+    Base.metadata.create_all(engine)
+
+
+class Event(Base):
+    """Un match qui regroupe plusieurs vidéos YouTube."""
+
+    __tablename__ = "event"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    nom: Mapped[str]
+    competition: Mapped[str]
+    date: Mapped[date] = mapped_column(Date)
+    suivi: Mapped[bool] = mapped_column(Boolean, default=False)
+    videos: Mapped[list["Video"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan"
+    )
+
+
+class Video(Base):
+    """Une source YouTube rattachée à un événement."""
+
+    __tablename__ = "video"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    event_id: Mapped[str] = mapped_column(ForeignKey("event.id"), index=True)
+    titre: Mapped[str] = mapped_column(default="")
+    source_type: Mapped[str] = mapped_column(default="autre")
+    statut: Mapped[str] = mapped_column(default="nouveau")
+    event: Mapped[Event] = relationship(back_populates="videos")
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="video", cascade="all, delete-orphan"
+    )
 
 
 class Comment(Base):
-    __tablename__ = "comments"
+    """Un commentaire stocké sans aucune identité d'auteur."""
+
+    __tablename__ = "comment"
+
     id: Mapped[str] = mapped_column(primary_key=True)
-    video_id: Mapped[str] = mapped_column(index=True)
-    text: Mapped[str]
-    published_at: Mapped[str]
-    fetched_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(timezone.utc))
+    video_id: Mapped[str] = mapped_column(
+        ForeignKey("video.id", ondelete="CASCADE"), index=True
+    )
+    texte: Mapped[str]
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    langue: Mapped[str | None] = mapped_column(default=None)
+    sentiment: Mapped[str | None] = mapped_column(default=None)
+    theme: Mapped[str | None] = mapped_column(default=None)
+    origine: Mapped[str] = mapped_column(default="youtube")
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    video: Mapped[Video] = relationship(back_populates="comments")

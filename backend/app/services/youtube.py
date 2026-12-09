@@ -1,32 +1,82 @@
+"""Lecture des commentaires d'une vidéo par l'API YouTube Data v3."""
+
 import re
 
 import httpx
 
-URL = "https://www.googleapis.com/youtube/v3/commentThreads"
+from app.core.config import MAX_PAGES
+
+COMMENTS_URL = "https://www.googleapis.com/youtube/v3/commentThreads"
+VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+
+
+class CommentsDisabled(Exception):
+    """La vidéo refuse les commentaires : erreur 403 de YouTube."""
 
 
 def extract_video_id(url: str) -> str:
-    match = re.search(r"(?:v=|youtu\.be/|shorts/|live/)([\w-]{11})", url)
+    """Extrait l'identifiant à 11 caractères d'une URL YouTube."""
+    match = re.search(r"(?:v=|youtu\.be/|shorts/|live/|embed/)([\w-]{11})", url)
     if not match:
         raise ValueError("URL YouTube invalide")
     return match.group(1)
 
 
-def fetch_comments(video_id: str, api_key: str, max_pages: int = 3) -> list[dict]:
-    params = {"part": "snippet", "videoId": video_id, "maxResults": 100,
-              "textFormat": "plainText", "order": "time"}
-    comments = []
+def fetch_pages(video_id: str, api_key: str, max_pages: int = MAX_PAGES) -> list[dict]:
+    """Lit les réponses brutes de commentThreads, page par page."""
+    params = {
+        "part": "snippet",
+        "videoId": video_id,
+        "maxResults": 100,
+        "textFormat": "plainText",
+        "order": "time",
+    }
+    pages = []
     for _ in range(max_pages):
-        response = httpx.get(URL, params=params, headers={"X-goog-api-key": api_key}, timeout=20)
+        response = httpx.get(
+            COMMENTS_URL,
+            params=params,
+            headers={"X-goog-api-key": api_key},
+            timeout=20,
+        )
+        if response.status_code == 403:
+            raise CommentsDisabled(f"Commentaires désactivés pour la vidéo {video_id}")
         response.raise_for_status()
         data = response.json()
-        for item in data.get("items", []):
-            top = item["snippet"]["topLevelComment"]
-            # Vie privée : on ne garde ni le nom ni la chaîne de l'auteur
-            comments.append({"id": top["id"], "video_id": video_id,
-                             "text": top["snippet"]["textDisplay"],
-                             "published_at": top["snippet"]["publishedAt"]})
+        pages.append(data)
         if "nextPageToken" not in data:
             break
         params["pageToken"] = data["nextPageToken"]
+    return pages
+
+
+def comments_from_pages(pages: list[dict], video_id: str) -> list[dict]:
+    """Transforme les pages brutes en commentaires simples, sans auteur."""
+    comments = []
+    for page in pages:
+        for item in page.get("items", []):
+            top = item["snippet"]["topLevelComment"]
+            comments.append(
+                {
+                    "id": top["id"],
+                    "video_id": video_id,
+                    "texte": top["snippet"]["textDisplay"],
+                    "published_at": top["snippet"]["publishedAt"],
+                }
+            )
     return comments
+
+
+def get_video_title(video_id: str, api_key: str) -> str:
+    """Lit le titre d'une vidéo avec videos.list, sans appeler search.list."""
+    response = httpx.get(
+        VIDEOS_URL,
+        params={"part": "snippet", "id": video_id},
+        headers={"X-Goog-Api-Key": api_key},
+        timeout=20,
+    )
+    response.raise_for_status()
+    items = response.json().get("items", [])
+    if not items:
+        return ""
+    return items[0]["snippet"].get("title", "")
