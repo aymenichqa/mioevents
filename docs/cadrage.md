@@ -36,6 +36,8 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 - Un commentaire appartient à une seule vidéo, une vidéo à un seul événement.
 - L’identifiant d’un événement suit le modèle `competition-date-equipeA-equipeB`.
 - Pour la démo : 1 événement et 2 ou 3 vidéos.
+- Import : 3 pages de 100 commentaires au maximum, soit 300 commentaires par vidéo.
+- Seuls les commentaires de premier niveau sont importés ; les réponses ne le sont pas.
 
 ## Valeur ajoutée
 
@@ -56,6 +58,17 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 | Événements et vidéos, import, datalake, sentiment, thèmes, tableau de bord, Laboratoire, alerte rejouée sur un jeu synthétique étiqueté | Sujets émergents (KMeans), vue multilingue, bouton « mauvais classement », comparaison CamemBERT sur le français | Darija, arabizi, autres réseaux, chat en direct, temps réel strict, découverte automatique de vidéos |
 
 Français et anglais seulement : les autres langues sont comptées à part, sans être analysées.
+
+**Règle de langue.** Le texte est mis en minuscules, puis découpé sur les apostrophes et les tirets.
+Chaque mot présent dans une liste de mots fréquents donne un point à sa langue.
+Un mot accentué donne deux points de plus au français, dans la limite de trois mots.
+L’écriture arabe et l’arabizi donnent toujours « autre ».
+Une égalité, ou un texte sans mot connu, donne aussi « autre ».
+
+**Périmètre analysé.** Seuls les commentaires français et anglais, non répétitifs, reçoivent un sentiment.
+Les autres langues et les commentaires répétitifs restent non analysés.
+Un commentaire est **répétitif** quand son texte normalisé (minuscules, sans ponctuation) apparaît au moins 5 fois dans une même vidéo.
+Les statistiques donnent le total, les analysés, le hors périmètre et les répétitifs ; les deux derniers sont comptés à part et exclus des pourcentages.
 
 ## Pipeline et datalake
 

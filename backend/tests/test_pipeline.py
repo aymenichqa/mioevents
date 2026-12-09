@@ -3,10 +3,18 @@
 from datetime import date, datetime, timedelta, timezone
 
 from app.core import config
-from app.db.database import Comment, Event, Session, Video
+from app.db.database import Comment, Event, Session, Video, is_test_database
 from app.pipeline import bronze, purge, silver
 from app.services.language import detect_language
 from app.services.text import clean_text
+
+
+def test_garde_base_de_test():
+    """La garde accepte seulement un nom de base qui contient « test »."""
+    assert is_test_database("sqlite:////tmp/mio-tests/test.db")
+    assert is_test_database("postgresql+psycopg://mio:pw@127.0.0.1:5432/mio_test")
+    assert not is_test_database("postgresql+psycopg://mio:pw@127.0.0.1:5432/mio")
+    assert not is_test_database("sqlite:///./mio.db")
 
 
 def test_langue_et_nettoyage():
@@ -15,6 +23,16 @@ def test_langue_et_nettoyage():
     assert detect_language("The referee was very bad for our team") == "en"
     assert detect_language("🔥🔥") == "autre"
     assert clean_text("Salut https://example.com  les   amis 😀") == "Salut les amis 😀"
+
+
+def test_langue_regle_complete():
+    """Arabe et arabizi restent autre ; les accents comptent pour le français."""
+    assert detect_language("السلام عليكم يا جماعة") == "autre"
+    assert detect_language("3la slamtek khoya, b7al walo") == "autre"
+    assert detect_language("gg") == "autre"
+    assert detect_language("C'est un match de fou, l'équipe est très bonne") == "fr"
+    assert detect_language("Une équipe géniale, vraiment") == "fr"
+    assert detect_language("Great game, the team played well") == "en"
 
 
 def test_bronze_sans_auteur():

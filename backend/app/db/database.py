@@ -1,6 +1,7 @@
 """Tables de la base : événements, vidéos et commentaires."""
 
 from datetime import date, datetime, timezone
+from urllib.parse import urlparse
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
@@ -18,6 +19,13 @@ class Base(DeclarativeBase):
 def init_db() -> None:
     """Crée les tables si elles n'existent pas encore."""
     Base.metadata.create_all(engine)
+
+
+def is_test_database(url: str) -> bool:
+    """Vrai si l'URL vise une base de test, c'est-à-dire un nom qui contient test."""
+    path = urlparse(url).path or url
+    name = path.rstrip("/").rsplit("/", 1)[-1]
+    return "test" in name.lower()
 
 
 class Event(Base):
@@ -63,6 +71,9 @@ class Comment(Base):
     texte: Mapped[str]
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     langue: Mapped[str | None] = mapped_column(default=None)
+    repetitif: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     sentiment: Mapped[str | None] = mapped_column(default=None)
     theme: Mapped[str | None] = mapped_column(default=None)
     origine: Mapped[str] = mapped_column(default="youtube")

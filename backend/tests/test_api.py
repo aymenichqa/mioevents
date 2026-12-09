@@ -1,6 +1,7 @@
 """Tests de l'API : événements, vidéos et import."""
 
 import json
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.core import config
-from app.db.database import Comment, Session
+from app.db.database import Comment, Event, Session, Video
 from app.main import app
 from app.pipeline import silver
 from app.services import youtube
@@ -169,3 +170,91 @@ def test_aucun_nom_auteur_apres_import(client, monkeypatch):
         columns = {column.name for column in Comment.__table__.columns}
         assert all("author" not in name.lower() for name in columns)
         assert all("auteur" not in name.lower() for name in columns)
+
+
+def test_stats_evenement(client):
+    """Les statistiques séparent total, analysés, hors périmètre et répétitifs."""
+    event_id = "stats-2026-12-05-nord-sud"
+    with Session.begin() as session:
+        session.merge(
+            Event(
+                id=event_id,
+                nom="Match stats",
+                competition="Stats",
+                date=date(2026, 12, 5),
+            )
+        )
+        session.merge(
+            Video(
+                id="statsVID001",
+                event_id=event_id,
+                titre="Résumé",
+                source_type="resume",
+                statut="importee",
+            )
+        )
+        session.merge(
+            Video(
+                id="statsVID002",
+                event_id=event_id,
+                titre="Réactions",
+                source_type="reactions",
+                statut="importee",
+            )
+        )
+        rows = [
+            ("st-1", "statsVID001", "positif", 0, "fr", False),
+            ("st-2", "statsVID001", "negatif", 5, "fr", False),
+            ("st-3", "statsVID002", "neutre", 12, "en", False),
+            ("st-4", "statsVID002", None, 15, "fr", False),
+            ("st-5", "statsVID001", "positif", 31, "fr", False),
+            ("st-6", "statsVID002", "positif", 16, "autre", False),
+            ("st-7", "statsVID001", "negatif", 32, "fr", True),
+        ]
+        for comment_id, video_id, label, minutes, langue, repetitif in rows:
+            session.merge(
+                Comment(
+                    id=comment_id,
+                    video_id=video_id,
+                    texte="Texte",
+                    published_at=datetime(2026, 12, 5, 10, minutes, tzinfo=timezone.utc),
+                    langue=langue,
+                    repetitif=repetitif,
+                    sentiment=label,
+                )
+            )
+
+    response = client.get(f"/events/{event_id}/stats", headers=HEADERS)
+    assert response.status_code == 200
+    stats = response.json()
+    assert stats["total"] == 7
+    assert stats["analyses"] == 4
+    assert stats["hors_perimetre"] == 1
+    assert stats["repetitifs"] == 1
+    assert stats["sentiment"] == {
+        "positif": 2,
+        "neutre": 1,
+        "negatif": 1,
+        "non_analyse": 1,
+    }
+    assert stats["tranche_minutes"] == 10
+    assert [item["total"] for item in stats["evolution"]] == [2, 3, 2]
+    assert stats["evolution"][0]["debut"] == "2026-12-05T10:00:00+00:00"
+    assert stats["evolution"][1]["hors_perimetre"] == 1
+    assert stats["evolution"][2]["repetitifs"] == 1
+    par_video = {item["video_id"]: item for item in stats["par_video"]}
+    assert par_video["statsVID001"]["total"] == 4
+    assert par_video["statsVID001"]["analyses"] == 3
+    assert par_video["statsVID001"]["repetitifs"] == 1
+    assert par_video["statsVID002"]["sentiment"]["non_analyse"] == 1
+    assert par_video["statsVID002"]["hors_perimetre"] == 1
+    assert client.get("/events/inconnu/stats", headers=HEADERS).status_code == 404
+
+    filtres = client.get(
+        "/videos/statsVID001/comments?sentiment=positif", headers=HEADERS
+    ).json()
+    assert len(filtres) == 2
+    assert filtres[0]["repetitif"] is False
+    assert client.get(
+        "/videos/statsVID001/comments?limite=1", headers=HEADERS
+    ).json()[0]["id"] == "st-1"
