@@ -51,6 +51,7 @@ class Video(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     event_id: Mapped[str] = mapped_column(ForeignKey("event.id"), index=True)
     titre: Mapped[str] = mapped_column(default="")
+    chaine: Mapped[str] = mapped_column(default="", server_default="")
     source_type: Mapped[str] = mapped_column(default="autre")
     statut: Mapped[str] = mapped_column(default="nouveau")
     event: Mapped[Event] = relationship(back_populates="videos")
@@ -75,6 +76,7 @@ class Comment(Base):
         Boolean, default=False, server_default="false"
     )
     sentiment: Mapped[str | None] = mapped_column(default=None)
+    sentiment_score: Mapped[float | None] = mapped_column(default=None)
     theme: Mapped[str | None] = mapped_column(default=None)
     origine: Mapped[str] = mapped_column(default="youtube")
     fetched_at: Mapped[datetime] = mapped_column(

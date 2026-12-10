@@ -18,7 +18,7 @@ Les commentaires d’une vidéo publique se lisent par l’API officielle, dans 
 | Recherche | search.list est limitée à 100 appels par jour | Pas de recherche automatique : les vidéos sont choisies à la main |
 | Commentaires désactivés | Certaines vidéos n’acceptent pas de commentaires | L’import marque la vidéo « indisponible » et continue avec les autres |
 | Conservation | Le texte des commentaires doit être rafraîchi ou supprimé sous 30 jours | Purge automatique des fichiers et de la base ; seuls les agrégats restent |
-| Direct | Les commentaires arrivent après coup | « Quasi temps réel » : actualisation toutes les 5 minutes |
+| Direct | Les commentaires arrivent après coup | Un bouton « Actualiser » relit les vidéos ; l'interface affiche l'âge de la dernière actualisation, jamais « temps réel » |
 | Règles | L’analyse de sentiment relève d’un amendement aux règles développeur de YouTube | À lire et à accepter avant la démo |
 
 Sources à vérifier au lancement : [coûts de quota](https://developers.google.com/youtube/v3/determine_quota_cost) et [métriques dérivées](https://developers.google.com/youtube/terms/derived-metrics-policy).
@@ -55,7 +55,10 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 
 | Socle (obligatoire) | Bonus (si le socle fonctionne) | Hors projet |
 | --- | --- | --- |
-| Événements et vidéos, import, datalake, sentiment, thèmes, tableau de bord, Laboratoire, alerte rejouée sur un jeu synthétique étiqueté | Sujets émergents (KMeans), vue multilingue, bouton « mauvais classement », comparaison CamemBERT sur le français | Darija, arabizi, autres réseaux, chat en direct, temps réel strict, découverte automatique de vidéos |
+| Événements et vidéos, import, datalake, sentiment, thèmes, tableau de bord, Laboratoire, alerte mesurée sur un vrai pic de l'événement | Sujets émergents (KMeans), vue multilingue, bouton « mauvais classement », comparaison CamemBERT sur le français | Darija, arabizi, autres réseaux, chat en direct, temps réel strict, découverte automatique de vidéos |
+
+La démonstration ne montre que les commentaires réels importés.
+Le générateur de commentaires synthétiques sert uniquement aux tests automatiques.
 
 Français et anglais seulement : les autres langues sont comptées à part, sans être analysées.
 
@@ -78,13 +81,14 @@ Un processus relit les vidéos suivies à intervalle régulier et ne traite que 
 | --- | --- | --- |
 | Bronze | Réponses de l’API, sans identité des auteurs | Fichiers JSONL dans data/bronze/événement/vidéo/date |
 | Silver | Textes nettoyés, dédoublonnés par identifiant, langue détectée | Fichiers Parquet dans data/silver |
-| Gold | Sentiment, thème, agrégats par période et par source, alertes | PostgreSQL |
+| Gold | Sentiment, thème, agrégats par période et par source, alertes | PostgreSQL et export JSON dans data/gold |
 
 ## Stack
 
 | Besoin | Outil |
 | --- | --- |
-| Interface | React |
+| Interface | React, construite par Vite |
+| Graphiques | Recharts, seule bibliothèque de graphiques |
 | API | FastAPI |
 | Sentiment | Hugging Face Transformers : cardiffnlp/twitter-xlm-roberta-base-sentiment |
 | Thèmes | sentence-transformers multilingue |
@@ -125,13 +129,36 @@ Si le temps manque, on retire dans cet ordre : les bonus, puis le planificateur 
 
 Répartition proposée : l’un sur la pipeline et le NLP, l’autre sur l’API, React et la documentation. Les rôles restent à choisir.
 
+## Écrans
+
+Deux pages seulement, chacune répond à une question.
+
+| Page | Question | Contenu |
+| --- | --- | --- |
+| Événements | Sur quoi travaille-t-on ? | Liste des matchs, création d’un événement, ajout de vidéos, import |
+| Tableau de bord | Est-ce que ça va mal, pourquoi, que traiter en premier ? | Bandeau d’actualisation, quatre indicateurs, évolution, comparaison des vidéos, cinq commentaires à traiter |
+
+Indicateurs, tous calculés sur les commentaires analysés :
+
+| Indicateur | Calcul |
+| --- | --- |
+| Commentaires analysés | Commentaires français ou anglais, non répétitifs, avec sentiment |
+| Baromètre | Part de positif moins part de négatif, en points de −100 à +100 |
+| Part de négatif | Négatifs divisés par les analysés |
+| Bruit écarté | Répétitifs plus hors périmètre |
+
+L’évolution découpe la journée en tranches d’une heure : les commentaires d’un match s’étalent sur seize heures dans les données réelles, donc une tranche d’une heure garde chaque tranche remplie, alors qu’une tranche de dix minutes en laisserait les deux tiers vides.
+
+L’interface affiche « dernière actualisation : il y a X min », jamais « temps réel ».
+Les cinq commentaires à traiter sont les négatifs au score le plus haut, le score étant la confiance du modèle ; aucun nom d’auteur n’est affiché, et un lien ouvre le commentaire sur YouTube.
+
 ## Scénario de démonstration
 
-1. Créer l’événement d’un match et lui ajouter 2 ou 3 vidéos.
-2. Lancer l’import et montrer les fichiers bronze et silver.
-3. Ouvrir le tableau de bord : sentiment, thèmes, évolution, comparaison des sources.
-4. Taper un commentaire dans le Laboratoire.
-5. Rejouer le jeu synthétique, clairement étiqueté, qui déclenche l’alerte.
+1. Ouvrir la liste des événements et le match déjà importé.
+2. Lancer l’import d’une vidéo et montrer les fichiers bronze et silver.
+3. Ouvrir le tableau de bord : indicateurs, évolution, comparaison des vidéos.
+4. Ouvrir les cinq commentaires négatifs à traiter sur YouTube.
+5. Taper un commentaire dans le Laboratoire.
 6. Montrer une erreur du modèle et l’expliquer.
 
 ## Évaluation
@@ -146,9 +173,9 @@ Répartition proposée : l’un sur la pipeline et le NLP, l’autre sur l’API
 | Risque | Parade |
 | --- | --- |
 | Vidéo sans commentaires ou commentaires désactivés | Statut « indisponible » et choix d’une autre vidéo |
-| Quota ou clé API en échec pendant la démo | Les fichiers bronze déjà importés permettent de rejouer la démo hors ligne |
+| Quota ou clé API en échec pendant la démo | Les fichiers bronze et silver déjà importés permettent de recharger la démo hors ligne |
 | Modèles longs à télécharger | Les télécharger la veille, dans un volume Docker |
-| Réseau absent en salle | Données déjà importées et jeu synthétique étiqueté |
+| Réseau absent en salle | Données déjà importées, interface et API locales |
 | Fuite de la clé | `.env` ignoré par Git, vérification avant chaque commit |
 | Données personnelles | Aucun nom d’auteur stocké, purge à 30 jours, API protégée par une clé |
 | Retard | Ordre de retrait des fonctions défini dans le plan |

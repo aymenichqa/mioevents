@@ -7,7 +7,12 @@ Binôme : Ihssane Moutchou et Aymen Ichqarrane.
     cp .env.example .env     # puis remplir les valeurs
     docker compose up --build
 
+Interface : http://localhost:8090
 API : http://localhost:8000/docs (envoyer l'en-tête `x-api-key`).
+
+La clé d'accès se saisit dans l'interface et reste en mémoire de l'onglet.
+Elle n'est écrite dans aucun fichier et n'est pas dans l'image Docker.
+L'interface n'appelle aucun service extérieur : elle sert à la démo hors ligne.
 
 Le cache des modèles est dans le volume Docker `hf_cache`.
 Un modèle déjà téléchargé n'est pas téléchargé de nouveau au build suivant.
@@ -19,9 +24,21 @@ Dans le conteneur, avec l'identifiant de l'événement :
     docker compose exec backend python -m app.services.spam --evenement <id>
     docker compose exec backend python -m app.services.sentiment --evenement <id>
     docker compose exec backend python -m app.services.annotation --evenement <id>
+    docker compose exec backend python -m app.pipeline.export --evenement <id>
 
 L'ordre compte : langue, puis spam, puis sentiment, puis échantillon à annoter.
+`--tout` sur le sentiment recalcule aussi les commentaires déjà étiquetés.
 L'échantillon s'écrit dans `data/annotation/echantillon.csv`, hors Git.
+
+## Recharger la démo sans réimporter
+`data/silver` contient les commentaires nettoyés ; `data/gold` contient les
+métadonnées et le sentiment exportés par la commande `export`.
+Sur une machine neuve, avec ces deux dossiers :
+
+    docker compose exec backend python -m app.pipeline.rebuild
+
+`--evenement <id>` limite la reconstruction à un match, `--vider` efface d'abord
+ses commentaires. Sans fichier gold, la base se reconstruit sans sentiment.
 
 ## Tests
     cd backend && pip install -r requirements.txt && pytest
@@ -33,5 +50,6 @@ Les tests vident les tables de la base visée. Il faut donc une base dédiée, d
 Sans `DATABASE_URL`, les tests utilisent une base SQLite temporaire.
 
 ## État
-Fait : import, stockage, accès par clé, langue, spam, sentiment, statistiques par événement.
-À faire : thèmes, Laboratoire, tableau de bord React, alerte.
+Fait : import, stockage, accès par clé, langue, spam, sentiment, statistiques,
+tableau de bord React, reconstruction de la base depuis le silver.
+À faire : thèmes, Laboratoire, alerte mesurée sur les vrais pics, évaluation.

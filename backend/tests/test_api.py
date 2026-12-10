@@ -224,7 +224,7 @@ def test_stats_evenement(client):
                 )
             )
 
-    response = client.get(f"/events/{event_id}/stats", headers=HEADERS)
+    response = client.get(f"/events/{event_id}/stats?tranche=10", headers=HEADERS)
     assert response.status_code == 200
     stats = response.json()
     assert stats["total"] == 7

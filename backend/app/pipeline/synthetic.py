@@ -1,4 +1,7 @@
-"""Générateur de commentaires synthétiques, étiquetés origine = synthetique."""
+"""Générateur de commentaires synthétiques, réservé aux tests automatiques.
+
+Ces commentaires ne vont jamais dans la démo : elle ne montre que de vrais commentaires.
+"""
 
 from datetime import date, datetime, timedelta, timezone
 

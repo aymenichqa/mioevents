@@ -86,23 +86,25 @@ def clear_out_of_perimeter(
 
 
 def label_comments(
-    session, event_id: str | None = None, video_id: str | None = None
+    session,
+    event_id: str | None = None,
+    video_id: str | None = None,
+    recompute: bool = False,
 ) -> dict:
     """Étiquette les commentaires fr et en non répétitifs, par lots.
 
     Les commentaires hors périmètre perdent leur sentiment : ils restent non analysés.
+    Par défaut seuls les commentaires sans sentiment sont traités ; ``recompute``
+    recalcule aussi les autres et remplit le score de confiance.
     """
     cleared = clear_out_of_perimeter(session, event_id, video_id)
-    rows = (
-        scope_query(session.query(Comment), event_id, video_id)
-        .filter(
-            Comment.sentiment.is_(None),
-            Comment.repetitif.is_(False),
-            Comment.langue.in_(LANGUES),
-        )
-        .order_by(Comment.published_at)
-        .all()
+    query = scope_query(session.query(Comment), event_id, video_id).filter(
+        Comment.repetitif.is_(False),
+        Comment.langue.in_(LANGUES),
     )
+    if not recompute:
+        query = query.filter(Comment.sentiment.is_(None))
+    rows = query.order_by(Comment.published_at).all()
     total = 0
     for start in range(0, len(rows), config.SENTIMENT_BATCH):
         chunk = rows[start : start + config.SENTIMENT_BATCH]
@@ -110,6 +112,7 @@ def label_comments(
         for row, result in zip(chunk, results):
             if result:
                 row.sentiment = result["sentiment"]
+                row.sentiment_score = result["score"]
                 total += 1
     return {"commentaires_etiquetes": total, "sentiment_vide": cleared}
 
@@ -121,10 +124,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Étiquette le sentiment des commentaires.")
     parser.add_argument("--evenement", help="identifiant de l'événement")
     parser.add_argument("--video", help="identifiant de la vidéo")
+    parser.add_argument(
+        "--tout",
+        action="store_true",
+        help="recalcule aussi les commentaires déjà étiquetés",
+    )
     args = parser.parse_args()
     init_db()
     with Session.begin() as session:
-        result = label_comments(session, event_id=args.evenement, video_id=args.video)
+        result = label_comments(
+            session,
+            event_id=args.evenement,
+            video_id=args.video,
+            recompute=args.tout,
+        )
     print(result)
 
 

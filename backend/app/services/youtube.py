@@ -67,8 +67,8 @@ def comments_from_pages(pages: list[dict], video_id: str) -> list[dict]:
     return comments
 
 
-def get_video_title(video_id: str, api_key: str) -> str:
-    """Lit le titre d'une vidéo avec videos.list, sans appeler search.list."""
+def get_video_info(video_id: str, api_key: str) -> dict:
+    """Lit le titre et la chaîne d'une vidéo avec videos.list, sans search.list."""
     response = httpx.get(
         VIDEOS_URL,
         params={"part": "snippet", "id": video_id},
@@ -78,5 +78,9 @@ def get_video_title(video_id: str, api_key: str) -> str:
     response.raise_for_status()
     items = response.json().get("items", [])
     if not items:
-        return ""
-    return items[0]["snippet"].get("title", "")
+        return {"titre": "", "chaine": ""}
+    snippet = items[0]["snippet"]
+    return {
+        "titre": snippet.get("title", ""),
+        "chaine": snippet.get("channelTitle", ""),
+    }
