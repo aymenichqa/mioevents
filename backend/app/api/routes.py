@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from app.core import config
 from app.db.database import Comment, Event, Session, Video
 from app.pipeline import bronze, purge, silver
-from app.services import youtube
+from app.services import terms, youtube
 
 router = APIRouter()
 
@@ -63,18 +63,30 @@ LANGUES = ("fr", "en")
 
 
 def empty_counts() -> dict:
-    """Compteurs vides : total, analysés, hors périmètre, répétitifs et sentiment."""
+    """Compteurs vides : total, analysés, sûrs, incertains, bruit et ton."""
     return {
         "total": 0,
         "analyses": 0,
+        "surs": 0,
+        "incertains": 0,
         "hors_perimetre": 0,
         "repetitifs": 0,
         "sentiment": {name: 0 for name in SENTIMENTS} | {"non_analyse": 0},
     }
 
 
+def is_uncertain(score: float | None) -> bool:
+    """Vrai si le score du modèle est sous le seuil de confiance."""
+    return score is not None and score < config.SEUIL_CONFIANCE
+
+
 def add_to_counts(counts: dict, row) -> None:
-    """Ajoute un commentaire aux compteurs, à part s'il est répétitif ou hors langue."""
+    """Ajoute un commentaire aux compteurs, à part s'il est répétitif ou hors langue.
+
+    Un commentaire dont le score est sous le seuil de confiance est compté comme
+    incertain : il ne donne aucun point au ton, donc il sort du baromètre et de la
+    part de négatif.
+    """
     counts["total"] += 1
     if row.repetitif:
         counts["repetitifs"] += 1
@@ -84,6 +96,10 @@ def add_to_counts(counts: dict, row) -> None:
         return
     if row.sentiment in SENTIMENTS:
         counts["analyses"] += 1
+        if is_uncertain(row.sentiment_score):
+            counts["incertains"] += 1
+            return
+        counts["surs"] += 1
         counts["sentiment"][row.sentiment] += 1
     else:
         counts["sentiment"]["non_analyse"] += 1
@@ -165,7 +181,10 @@ def priority_rows(rows) -> list[dict]:
     negatifs = [
         row
         for row in rows
-        if row.sentiment == "negatif" and not row.repetitif and row.langue in LANGUES
+        if row.sentiment == "negatif"
+        and not row.repetitif
+        and row.langue in LANGUES
+        and not is_uncertain(row.sentiment_score)
     ]
     negatifs.sort(
         key=lambda row: (
@@ -320,7 +339,7 @@ def import_event(event_id: str):
 
 @router.get("/events/{event_id}/stats", dependencies=[Depends(check_key)])
 def event_stats(event_id: str, tranche: int = TRANCHE_DEFAUT):
-    """Donne le sentiment global, par vidéo et par tranche de N minutes."""
+    """Donne le ton global, par vidéo et par tranche de N minutes."""
     if tranche < 1 or tranche > 1440:
         raise HTTPException(422, "Tranche attendue entre 1 et 1440 minutes")
     with Session() as session:
@@ -362,6 +381,7 @@ def event_dashboard(event_id: str, tranche: int = TRANCHE_DEFAUT):
         videos, rows = event_rows(session, event_id)
         perimetre = count_rows(rows)
         analyses = perimetre["analyses"]
+        surs = perimetre["surs"]
         positif = perimetre["sentiment"]["positif"]
         negatif = perimetre["sentiment"]["negatif"]
         by_video = []
@@ -380,13 +400,20 @@ def event_dashboard(event_id: str, tranche: int = TRANCHE_DEFAUT):
                 }
             )
         actualise = max((moment_of(row.fetched_at) for row in rows), default=None)
+        heures = [moment_of(row.published_at) for row in rows]
         return {
             "evenement": event_to_dict(event, len(videos)),
             "actualise_le": actualise.isoformat() if actualise else None,
+            "premier_commentaire": min(heures).isoformat() if heures else None,
+            "dernier_commentaire": max(heures).isoformat() if heures else None,
+            "fuseau": config.FUSEAU,
+            "seuil_confiance": config.SEUIL_CONFIANCE,
             "indicateurs": {
                 "analyses": analyses,
-                "barometre": percent(positif - negatif, analyses),
-                "part_negatif": percent(negatif, analyses),
+                "surs": surs,
+                "incertains": perimetre["incertains"],
+                "barometre": percent(positif - negatif, surs),
+                "part_negatif": percent(negatif, surs),
                 "bruit": perimetre["repetitifs"] + perimetre["hors_perimetre"],
             },
             "perimetre": perimetre,
@@ -394,6 +421,7 @@ def event_dashboard(event_id: str, tranche: int = TRANCHE_DEFAUT):
             "evolution": sentiment_evolution(rows, tranche),
             "videos": by_video,
             "priorite": priority_rows(rows),
+            "termes": terms.top_terms(rows, config.SEUIL_CONFIANCE),
         }
 
 

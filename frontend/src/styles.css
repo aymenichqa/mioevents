@@ -220,6 +220,43 @@ h3 {
   display: block;
 }
 
+.titre-aide {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.titre-aide h2 {
+  margin: 0;
+}
+
+.titre-aide .bulle {
+  left: 0;
+  right: auto;
+  top: 2.2rem;
+  width: min(28rem, 92%);
+  margin: 0;
+}
+
+.titre-aide:has(.info:hover) .bulle,
+.titre-aide:has(.info:focus-visible) .bulle,
+.titre-aide:focus-within .bulle {
+  display: block;
+}
+
+.deux-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+
+.deux-colonnes h3 {
+  margin-bottom: 0.3rem;
+}
+
 .ligne {
   display: flex;
   gap: 0.6rem;

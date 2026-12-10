@@ -30,13 +30,18 @@ def sample_rows(session, langue: str, nombre: int, event_id: str | None = None) 
 
 
 def write_sample(path: Path, rows: list) -> Path:
-    """Écrit l'échantillon en CSV, avec deux colonnes d'étiquette vides."""
+    """Écrit l'échantillon en CSV, avec quatre colonnes d'annotation vides.
+
+    Le fichier ne contient aucune prédiction du modèle : ni ton, ni score. Les
+    colonnes ``ironie`` et ``doute`` notent les cas que deux annotateurs doivent
+    discuter.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["id", "texte", "annotateur_1", "annotateur_2"])
+        writer.writerow(["id", "texte", "annotateur_1", "annotateur_2", "ironie", "doute"])
         for row in rows:
-            writer.writerow([row.id, row.texte, "", ""])
+            writer.writerow([row.id, row.texte, "", "", "", ""])
     return path
 
 

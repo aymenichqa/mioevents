@@ -13,3 +13,7 @@ SENTIMENT_MODEL = os.getenv(
 SENTIMENT_BATCH = int(os.getenv("SENTIMENT_BATCH", "16"))
 MAX_PAGES = int(os.getenv("MAX_PAGES", "3"))
 REPETITION_MIN = int(os.getenv("REPETITION_MIN", "5"))
+# Seuil de confiance du modèle : sous cette valeur, le commentaire est incertain.
+SEUIL_CONFIANCE = float(os.getenv("SEUIL_CONFIANCE", "0.55"))
+# Fuseau d'affichage des heures dans l'interface.
+FUSEAU = os.getenv("FUSEAU", "Europe/Paris")

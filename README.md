@@ -29,6 +29,8 @@ Dans le conteneur, avec l'identifiant de l'événement :
 L'ordre compte : langue, puis spam, puis sentiment, puis échantillon à annoter.
 `--tout` sur le sentiment recalcule aussi les commentaires déjà étiquetés.
 L'échantillon s'écrit dans `data/annotation/echantillon.csv`, hors Git.
+Il a six colonnes : `id`, `texte`, `annotateur_1`, `annotateur_2`, `ironie`, `doute`.
+Aucune prédiction du modèle n'y figure.
 
 ## Recharger la démo sans réimporter
 `data/silver` contient les commentaires nettoyés ; `data/gold` contient les
@@ -50,6 +52,10 @@ Les tests vident les tables de la base visée. Il faut donc une base dédiée, d
 Sans `DATABASE_URL`, les tests utilisent une base SQLite temporaire.
 
 ## État
-Fait : import, stockage, accès par clé, langue, spam, sentiment, statistiques,
-tableau de bord React, reconstruction de la base depuis le silver.
+Fait : import, stockage, accès par clé, langue, spam, ton des commentaires,
+statistiques, tableau de bord React, termes fréquents, reconstruction de la base
+depuis le silver.
+Le seuil de confiance se règle par `SEUIL_CONFIANCE` (0,55 par défaut), le fuseau
+d'affichage par `FUSEAU` (Europe/Paris par défaut). Dans Docker, ces deux valeurs
+se mettent dans `.env`.
 À faire : thèmes, Laboratoire, alerte mesurée sur les vrais pics, évaluation.

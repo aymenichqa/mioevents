@@ -17,11 +17,12 @@ HEADERS = {"x-api-key": "test-cle"}
 
 ROWS = (
     # (id, heure, minute, sentiment, score, langue, repetitif)
-    ("dash-1", 23, 10, "positif", 0.60, "fr", False),
-    ("dash-2", 23, 20, "negatif", 0.90, "fr", False),
+    ("dash-1", 22, 10, "positif", 0.60, "fr", False),
+    ("dash-2", 22, 20, "negatif", 0.90, "fr", False),
     ("dash-3", 7, 10, "negatif", 0.70, "fr", False),
-    ("dash-4", 23, 30, "negatif", 0.95, "fr", True),
-    ("dash-5", 23, 40, None, None, "autre", False),
+    ("dash-4", 22, 30, "negatif", 0.95, "fr", True),
+    ("dash-5", 22, 40, None, None, "autre", False),
+    ("dash-6", 6, 0, "negatif", 0.40, "fr", False),
 )
 
 
@@ -75,21 +76,29 @@ def test_indicateurs_et_priorite(client):
     body = response.json()
 
     assert body["indicateurs"] == {
-        "analyses": 3,
+        "analyses": 4,
+        "surs": 3,
+        "incertains": 1,
         "barometre": pytest.approx(-33.3),
         "part_negatif": pytest.approx(66.7),
         "bruit": 2,
     }
-    assert body["perimetre"]["total"] == 5
+    assert body["perimetre"]["total"] == 6
     assert body["tranche_minutes"] == 60
-    assert [item["total"] for item in body["evolution"]] == [1, 4]
-    assert body["actualise_le"] == "2026-12-09T23:40:00+00:00"
+    assert body["seuil_confiance"] == 0.55
+    assert body["fuseau"] == "Europe/Paris"
+    assert body["premier_commentaire"] == "2026-12-09T06:00:00+00:00"
+    assert [item["total"] for item in body["evolution"]] == [1, 1, 4]
+    assert body["actualise_le"] == "2026-12-09T22:40:00+00:00"
 
     video = body["videos"][0]
     assert video["chaine"] == "Chaîne A"
     assert video["source_type"] == "resume"
-    assert video["analyses"] == 3
+    assert video["analyses"] == 4
+    assert video["surs"] == 3
+    assert video["incertains"] == 1
 
+    # L'incertain (score 0,40) n'entre pas dans la priorité.
     priorite = body["priorite"]
     assert [item["id"] for item in priorite] == ["dash-2", "dash-3"]
     assert priorite[0]["score"] == 90
@@ -107,6 +116,24 @@ def test_indicateurs_et_priorite(client):
     }
 
 
+def test_incertitude_suit_le_seuil(client, monkeypatch):
+    """Un seuil plus haut passe les commentaires en incertain et vide les parts."""
+    event_id = seed_event()
+    monkeypatch.setattr(config, "SEUIL_CONFIANCE", 0.95)
+    body = client.get(f"/events/{event_id}/dashboard", headers=HEADERS).json()
+    assert body["seuil_confiance"] == 0.95
+    assert body["indicateurs"] == {
+        "analyses": 4,
+        "surs": 0,
+        "incertains": 4,
+        "barometre": 0.0,
+        "part_negatif": 0.0,
+        "bruit": 2,
+    }
+    assert body["priorite"] == []
+    assert body["termes"]["frequents"] == []
+
+
 def test_evenement_sans_commentaire(client):
     """Un événement vide donne des indicateurs à zéro, sans erreur."""
     event_id = "vide-2026-12-08-aaa-bbb"
@@ -117,9 +144,18 @@ def test_evenement_sans_commentaire(client):
     body = client.get(f"/events/{event_id}/dashboard", headers=HEADERS).json()
     assert body["indicateurs"] == {
         "analyses": 0,
+        "surs": 0,
+        "incertains": 0,
         "barometre": 0.0,
         "part_negatif": 0.0,
         "bruit": 0,
+    }
+    assert body["premier_commentaire"] is None
+    assert body["termes"] == {
+        "frequents": [],
+        "negatifs": [],
+        "minimum": 3,
+        "minimum_negatif": 5,
     }
     assert body["evolution"] == []
     assert body["priorite"] == []

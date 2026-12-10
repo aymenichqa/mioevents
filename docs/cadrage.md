@@ -44,7 +44,7 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 | Couche | Question | Technique |
 | --- | --- | --- |
 | Quoi | De quoi parle-t-on ? | Thèmes connus (arbitrage, entraîneur, joueurs, tactique, diffusion, autre) par similarité avec sentence-transformers multilingue |
-| Comment | Avec quel ressenti ? | Sentiment par un modèle XLM-R multilingue |
+| Comment | Avec quel ressenti ? | Ton des commentaires, par un modèle XLM-R multilingue |
 | Quand | Qu’est-ce qui s’aggrave ? | Alerte quand un thème négatif dépasse son niveau habituel |
 
 - **Laboratoire** : on tape un commentaire et on voit chaque étape (langue, sentiment, similarité avec chaque thème). C’est la partie la plus pédagogique de la démo.
@@ -68,10 +68,27 @@ Un mot accentué donne deux points de plus au français, dans la limite de trois
 L’écriture arabe et l’arabizi donnent toujours « autre ».
 Une égalité, ou un texte sans mot connu, donne aussi « autre ».
 
-**Périmètre analysé.** Seuls les commentaires français et anglais, non répétitifs, reçoivent un sentiment.
+**Périmètre analysé.** Seuls les commentaires français et anglais, non répétitifs, reçoivent un ton.
 Les autres langues et les commentaires répétitifs restent non analysés.
 Un commentaire est **répétitif** quand son texte normalisé (minuscules, sans ponctuation) apparaît au moins 5 fois dans une même vidéo.
 Les statistiques donnent le total, les analysés, le hors périmètre et les répétitifs ; les deux derniers sont comptés à part et exclus des pourcentages.
+
+**Ton des commentaires.** L’interface dit « ton des commentaires » là où la technique dit « sentiment ».
+Le modèle mesure le ton du texte, pas l’avis envers un club.
+
+**Seuil de confiance.** Un commentaire dont le score du modèle est sous `SEUIL_CONFIANCE` est **incertain**.
+Il est compté à part : il ne donne aucun point au baromètre, à la part de négatif, au graphique ni aux termes.
+La valeur par défaut est 0,55, réglable dans l’environnement.
+Elle vient des données réelles : sur 318 commentaires analysés, le premier quartile des scores est à 0,547.
+À 0,55, 25 % des commentaires passent en incertain ; à 0,60, 29 %.
+
+## Limites
+
+- Un seul match par événement. Rien n’agrège plusieurs matchs.
+- 300 commentaires au maximum par vidéo, c’est-à-dire trois pages de 100.
+- Les réponses aux commentaires ne sont pas importées.
+- Le modèle mesure le ton du texte, pas l’avis envers un club : « l’arbitre est nul » est négatif, mais le modèle ne sait pas quel club est visé.
+- L’argot du football et l’ironie sont mal gérés : « encore un chef-d’œuvre de l’arbitre » peut passer pour du positif.
 
 ## Pipeline et datalake
 
@@ -90,7 +107,7 @@ Un processus relit les vidéos suivies à intervalle régulier et ne traite que 
 | Interface | React, construite par Vite |
 | Graphiques | Recharts, seule bibliothèque de graphiques |
 | API | FastAPI |
-| Sentiment | Hugging Face Transformers : cardiffnlp/twitter-xlm-roberta-base-sentiment |
+| Ton des commentaires (sentiment) | Hugging Face Transformers : cardiffnlp/twitter-xlm-roberta-base-sentiment |
 | Thèmes | sentence-transformers multilingue |
 | Comparaison en français | Un CamemBERT affiné pour le sentiment (choix et licence à vérifier) |
 | Base | PostgreSQL |
@@ -136,28 +153,46 @@ Deux pages seulement, chacune répond à une question.
 | Page | Question | Contenu |
 | --- | --- | --- |
 | Événements | Sur quoi travaille-t-on ? | Liste des matchs, création d’un événement, ajout de vidéos, import |
-| Tableau de bord | Est-ce que ça va mal, pourquoi, que traiter en premier ? | Bandeau d’actualisation, quatre indicateurs, évolution, comparaison des vidéos, cinq commentaires à traiter |
+| Tableau de bord | Est-ce que ça va mal, pourquoi, que traiter en premier ? | Bandeau d’actualisation, cinq indicateurs, évolution, termes fréquents, comparaison des vidéos, commentaires négatifs les plus sûrs |
 
-Indicateurs, tous calculés sur les commentaires analysés :
+Indicateurs, tous calculés sur les commentaires français ou anglais et non répétitifs :
 
 | Indicateur | Calcul |
 | --- | --- |
-| Commentaires analysés | Commentaires français ou anglais, non répétitifs, avec sentiment |
-| Baromètre | Part de positif moins part de négatif, en points de −100 à +100 |
-| Part de négatif | Négatifs divisés par les analysés |
+| Commentaires analysés | Commentaires qui ont reçu un ton ; les incertains sont dedans |
+| Incertains | Commentaires dont le score est sous le seuil de confiance ; comptés à part |
+| Sûrs | Commentaires analysés hors incertains ; base du baromètre et de la part de négatif |
+| Baromètre | Part de positif moins part de négatif, en points de −100 à +100, sur les sûrs |
+| Part de négatif | Négatifs divisés par les sûrs |
 | Bruit écarté | Répétitifs plus hors périmètre |
 
 L’évolution découpe la journée en tranches d’une heure : les commentaires d’un match s’étalent sur seize heures dans les données réelles, donc une tranche d’une heure garde chaque tranche remplie, alors qu’une tranche de dix minutes en laisserait les deux tiers vides.
+Chaque tranche empile positif, neutre, négatif et incertain.
+
+**Fuseau.** L’API découpe en UTC, comme les dates de YouTube.
+L’interface affiche toutes les heures dans le fuseau `FUSEAU`, Europe/Paris par défaut, et écrit « heure de Paris ».
+Avant, elle suivait le fuseau du navigateur : l’affichage changeait donc d’une machine à l’autre.
+Les débuts de tranche en UTC et à Paris coïncident, car Paris est à un nombre entier d’heures de UTC.
 
 L’interface affiche « dernière actualisation : il y a X min », jamais « temps réel ».
-Les cinq commentaires à traiter sont les négatifs au score le plus haut, le score étant la confiance du modèle ; aucun nom d’auteur n’est affiché, et un lien ouvre le commentaire sur YouTube.
+
+**Ce dont parlent les supporters.** Les 15 mots ou couples de mots voisins les plus fréquents, puis les termes les plus associés au négatif.
+Le calcul n’utilise que la bibliothèque standard : le texte est mis en minuscules, les liens et les mentions sont retirés, puis découpé en mots ; les accents et les noms propres sont gardés.
+Les mots vides français et anglais sont dans `backend/app/core/stopwords.json`.
+Un terme doit apparaître dans au moins 3 commentaires pour la première liste, et 5 pour la seconde.
+Une occurrence compte un commentaire qui contient le terme, une seule fois.
+La part de négatif divise les commentaires négatifs qui contiennent le terme par les commentaires sûrs qui le contiennent.
+La base est celle du baromètre : analysés, sûrs, non répétitifs.
+
+Le bloc « Commentaires négatifs les plus sûrs » classe les négatifs par confiance du modèle, au-dessus du seuil ; ce n’est pas un ordre d’urgence.
+Aucun nom d’auteur n’est affiché, et un lien ouvre le commentaire sur YouTube.
 
 ## Scénario de démonstration
 
 1. Ouvrir la liste des événements et le match déjà importé.
 2. Lancer l’import d’une vidéo et montrer les fichiers bronze et silver.
 3. Ouvrir le tableau de bord : indicateurs, évolution, comparaison des vidéos.
-4. Ouvrir les cinq commentaires négatifs à traiter sur YouTube.
+4. Ouvrir les cinq commentaires négatifs les plus sûrs sur YouTube.
 5. Taper un commentaire dans le Laboratoire.
 6. Montrer une erreur du modèle et l’expliquer.
 
