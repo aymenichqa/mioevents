@@ -1,4 +1,4 @@
-"""Termes les plus fréquents des commentaires, avec la bibliothèque standard seule."""
+"""Termes fréquents des commentaires, avec la bibliothèque standard seule."""
 
 import json
 import re
@@ -13,8 +13,7 @@ LANGUES = ("fr", "en")
 SENTIMENTS = ("positif", "neutre", "negatif")
 TERMES_AFFICHES = 15
 TERMES_NEGATIFS = 8
-MINIMUM = 3
-MINIMUM_NEGATIF = 5
+MINIMUM = 5
 
 
 def load_stopwords(path: Path = STOPWORDS_PATH) -> set[str]:
@@ -59,43 +58,37 @@ def kept_rows(rows, seuil: float) -> list:
 def top_terms(rows, seuil: float) -> dict:
     """Classe les termes fréquents et ceux qui reviennent le plus dans le négatif.
 
-    Une occurrence compte un commentaire qui contient le terme, une seule fois.
-    La part de négatif est le nombre de commentaires négatifs qui contiennent le
-    terme, divisé par les commentaires sûrs qui le contiennent.
+    Une occurrence est un commentaire qui contient le terme, une seule fois.
+    Un terme n'est affiché qu'à partir de ``MINIMUM`` commentaires.
+    Chaque terme donne son nombre de commentaires et son nombre de commentaires
+    négatifs : l'interface affiche « 4 sur 5 », jamais un pourcentage seul.
     """
     stopwords = load_stopwords()
-    occurrences: Counter = Counter()
-    surs: Counter = Counter()
+    commentaires: Counter = Counter()
     negatifs: Counter = Counter()
     for row in kept_rows(rows, seuil):
         terms = terms_of(row.texte, stopwords)
-        occurrences.update(terms)
-        surs.update(terms)
+        commentaires.update(terms)
         if row.sentiment == "negatif":
             negatifs.update(terms)
 
-    def part(terme: str) -> float:
-        if not surs[terme]:
-            return 0.0
-        return round(100 * negatifs[terme] / surs[terme], 1)
+    def ligne(terme: str) -> dict:
+        return {
+            "terme": terme,
+            "commentaires": commentaires[terme],
+            "negatifs": negatifs[terme],
+        }
 
     frequents = [
-        {"terme": terme, "occurrences": nombre, "part_negatif": part(terme)}
-        for terme, nombre in sorted(
-            occurrences.items(), key=lambda item: (-item[1], item[0])
-        )
-        if nombre >= MINIMUM
+        ligne(terme)
+        for terme, _ in sorted(commentaires.items(), key=lambda item: (-item[1], item[0]))
+        if commentaires[terme] >= MINIMUM
     ][:TERMES_AFFICHES]
     associes = [
-        {"terme": terme, "occurrences": nombre, "part_negatif": part(terme)}
-        for terme, nombre in sorted(
-            occurrences.items(), key=lambda item: (-part(item[0]), -item[1], item[0])
+        ligne(terme)
+        for terme, _ in sorted(
+            commentaires.items(), key=lambda item: (-negatifs[item[0]], -item[1], item[0])
         )
-        if nombre >= MINIMUM_NEGATIF
+        if commentaires[terme] >= MINIMUM and negatifs[terme] > 0
     ][:TERMES_NEGATIFS]
-    return {
-        "frequents": frequents,
-        "negatifs": associes,
-        "minimum": MINIMUM,
-        "minimum_negatif": MINIMUM_NEGATIF,
-    }
+    return {"frequents": frequents, "negatifs": associes, "minimum": MINIMUM}

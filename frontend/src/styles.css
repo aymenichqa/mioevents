@@ -349,6 +349,14 @@ a {
   background: #eef2fb;
 }
 
+.exemples {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
 .priorite {
   list-style: none;
   padding: 0;

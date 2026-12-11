@@ -1,0 +1,22 @@
+{
+  "equipes": {
+    "Barcelone": ["Barça", "Barca", "Barcelona", "FCB"],
+    "Manchester City": ["City", "Man City", "Manchester"]
+  },
+  "joueurs": {
+    "Lamine Yamal": ["Yamal"],
+    "Pedri": ["Pedri"],
+    "Raphinha": ["Raphina", "Raphinha"],
+    "Dani Olmo": ["Olmo"],
+    "Marc Bernal": ["Bernal"],
+    "Eric Garcia": ["Garcia"],
+    "Rodri": ["Rodri"],
+    "Josko Gvardiol": ["Gvardiol"],
+    "Erling Haaland": ["Haaland"],
+    "Karim Adeyemi": ["Adeyemi"],
+    "Anthony Gordon": ["Gordon"]
+  },
+  "entraineurs": {
+    "Hansi Flick": ["Flick"]
+  }
+}

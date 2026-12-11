@@ -109,16 +109,18 @@ function TableauTermes({ titre, termes }) {
         <thead>
           <tr>
             <th scope="col">Terme</th>
-            <th scope="col">Occurrences</th>
-            <th scope="col">Part de négatif</th>
+            <th scope="col">Commentaires</th>
+            <th scope="col">dont négatifs</th>
           </tr>
         </thead>
         <tbody>
           {termes.map((item) => (
             <tr key={item.terme}>
               <td>{item.terme}</td>
-              <td>{item.occurrences}</td>
-              <td>{nombre(item.part_negatif)} %</td>
+              <td>{item.commentaires}</td>
+              <td>
+                {item.negatifs} sur {item.commentaires}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -126,6 +128,51 @@ function TableauTermes({ titre, termes }) {
     </div>
   );
 }
+
+function TableauEntites({ entites }) {
+  if (entites.liste.length === 0) {
+    return (
+      <p className="vide">
+        {entites.renseigne
+          ? `Aucun nom du dictionnaire n'est cité dans ${entites.minimum} commentaires.`
+          : "Aucun dictionnaire d'entités pour cet événement."}
+      </p>
+    );
+  }
+  return (
+    <table className="tableau">
+      <thead>
+        <tr>
+          <th scope="col">Nom</th>
+          <th scope="col">Type</th>
+          <th scope="col">Commentaires</th>
+          <th scope="col">dont négatifs</th>
+        </tr>
+      </thead>
+      <tbody>
+        {entites.liste.map((item) => (
+          <tr key={item.nom}>
+            <td>{item.nom}</td>
+            <td>{item.type}</td>
+            <td>{item.commentaires}</td>
+            <td>
+              {item.negatifs} sur {item.commentaires}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const CLES_THEMES = {
+  arbitrage: "Arbitrage",
+  entraineur: "Entraîneur",
+  joueurs: "Joueurs",
+  tactique: "Tactique",
+  diffusion: "Diffusion",
+  autre: "Autre",
+};
 
 export default function DashboardPage({ apiKey, eventId }) {
   const [donnees, setDonnees] = useState(null);
@@ -178,6 +225,8 @@ export default function DashboardPage({ apiKey, eventId }) {
     videos,
     priorite,
     termes,
+    entites,
+    themes,
     tranche_minutes,
   } = donnees;
   const fuseau = donnees.fuseau || FUSEAU_DEFAUT;
@@ -332,16 +381,15 @@ export default function DashboardPage({ apiKey, eventId }) {
             ?
           </button>
           <p className="bulle" id="aide-termes" role="tooltip">
-            Mots et couples de mots voisins, sur les commentaires analysés, sûrs et non
-            répétitifs. Les mots vides français et anglais sont retirés ; les accents et
-            les noms propres sont gardés. Un terme doit apparaître dans au moins{" "}
-            {termes.minimum} commentaires, et au moins {termes.minimum_negatif} pour la
-            seconde liste. La part de négatif est le nombre de commentaires négatifs qui
-            contiennent le terme, divisé par les commentaires sûrs qui le contiennent.
+            Mots et expressions de deux mots voisins, sur les commentaires analysés,
+            sûrs et non répétitifs. Les mots vides français et anglais sont retirés ; les
+            accents et les noms propres sont gardés. Un terme n'apparaît qu'à partir de{" "}
+            {termes.minimum} commentaires. « 4 sur 5 » veut dire : 4 des 5 commentaires
+            qui contiennent le terme sont négatifs.
           </p>
         </div>
         <p className="aide">
-          Une occurrence compte un commentaire qui contient le terme, une seule fois.
+          Un commentaire compte une fois pour un terme, même s'il le répète.
         </p>
         <div className="deux-colonnes">
           <TableauTermes titre="Les 15 termes les plus fréquents" termes={termes.frequents} />
@@ -350,6 +398,98 @@ export default function DashboardPage({ apiKey, eventId }) {
             termes={termes.negatifs}
           />
         </div>
+      </section>
+
+      <section className="card" aria-labelledby="titre-entites">
+        <div className="titre-aide">
+          <h2 id="titre-entites">Joueurs et équipes cités</h2>
+          <button
+            type="button"
+            className="info"
+            aria-label="Calcul des entités citées"
+            aria-describedby="aide-entites"
+          >
+            ?
+          </button>
+          <p className="bulle" id="aide-entites" role="tooltip">
+            Indicatif, un seul match : la liste vient d'un dictionnaire écrit à la main,
+            fichier {entites.fichier}. Un nom n'apparaît qu'à partir de{" "}
+            {entites.minimum} commentaires sûrs. « 4 sur 5 » veut dire : 4 des 5
+            commentaires qui citent ce nom sont négatifs.
+          </p>
+        </div>
+        <TableauEntites entites={entites} />
+      </section>
+
+      <section className="card" aria-labelledby="titre-themes">
+        <div className="titre-aide">
+          <h2 id="titre-themes">De quoi parle-t-on</h2>
+          <button
+            type="button"
+            className="info"
+            aria-label="Calcul des thèmes"
+            aria-describedby="aide-themes"
+          >
+            ?
+          </button>
+          <p className="bulle" id="aide-themes" role="tooltip">
+            Chaque commentaire est comparé à cinq descriptions écrites en français et en
+            anglais, avec le modèle {themes.modele} (licence {themes.licence}). Il prend
+            le thème le plus proche, ou « autre » si la similarité reste sous{" "}
+            {nombre(themes.seuil)}. Le ton par thème porte sur les commentaires sûrs.
+          </p>
+        </div>
+        {!themes.calcule ? (
+          <p className="vide">
+            Thèmes non calculés pour cet événement. Lancer la commande{" "}
+            <code>python -m app.services.themes --evenement {eventId}</code>.
+          </p>
+        ) : (
+          <>
+            <table className="tableau">
+              <caption>
+                Ton des commentaires sûrs par thème. La dernière ligne compte ce qui
+                n'entre dans aucun thème.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Thème</th>
+                  <th scope="col">Commentaires</th>
+                  <th scope="col">Positif</th>
+                  <th scope="col">Neutre</th>
+                  <th scope="col">Négatif</th>
+                </tr>
+              </thead>
+              <tbody>
+                {themes.themes.map((item) => (
+                  <tr key={item.cle}>
+                    <td>{CLES_THEMES[item.cle] || item.cle}</td>
+                    <td>{item.commentaires}</td>
+                    <td>{item.positif}</td>
+                    <td>{item.neutre}</td>
+                    <td>{item.negatif}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="aide">
+              Part d'« autre » : {nombre(themes.part_autre)} % des commentaires sûrs.
+              {themes.sans_theme > 0
+                ? ` ${themes.sans_theme} commentaires sûrs n'ont pas encore de thème.`
+                : ""}
+            </p>
+            <h3>Dix commentaires classés « autre », au hasard</h3>
+            {themes.exemples_autre.length === 0 ? (
+              <p className="vide">Aucun commentaire classé « autre ».</p>
+            ) : (
+              <ul className="exemples">
+                {themes.exemples_autre.map((item) => (
+                  <li key={item.id}>{item.texte}</li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
       </section>
 
       <section className="card" aria-labelledby="titre-videos">

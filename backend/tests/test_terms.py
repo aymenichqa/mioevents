@@ -30,8 +30,8 @@ def test_mots_vides_et_decoupage():
     ]
 
 
-def test_termes_frequents_et_associes_au_negatif():
-    """Les occurrences comptent un commentaire une fois, et l'incertain ne compte pas."""
+def test_cinq_commentaires_minimum_avec_negatifs():
+    """Un terme s'affiche à partir de 5 commentaires, avec son nombre de négatifs."""
     rows = [
         row("L'arbitre est contre nous", "negatif"),
         row("arbitre vraiment mauvais", "negatif"),
@@ -42,6 +42,8 @@ def test_termes_frequents_et_associes_au_negatif():
         row("real madrid ce soir", "neutre"),
         row("le real madrid encore", "neutre"),
         row("real madrid the best", "neutre", langue="en"),
+        row("real madrid et encore real madrid", "negatif"),
+        row("real madrid au sol", "neutre"),
         row("barcelone au sol", "neutre"),
         row("barcelone le club", "neutre"),
         row("barcelone encore", "neutre"),
@@ -51,16 +53,26 @@ def test_termes_frequents_et_associes_au_negatif():
     result = terms.top_terms(rows, 0.55)
     frequents = {item["terme"]: item for item in result["frequents"]}
 
-    assert frequents["arbitre"]["occurrences"] == 5
-    assert frequents["arbitre"]["part_negatif"] == 80.0
-    assert frequents["real madrid"]["occurrences"] == 3
-    assert frequents["barcelone"]["occurrences"] == 3
+    # Cinq commentaires sûrs citent l'arbitre, dont quatre négatifs.
+    assert frequents["arbitre"] == {"terme": "arbitre", "commentaires": 5, "negatifs": 4}
+    # Quatre commentaires seulement citent Barcelone : sous le minimum.
+    assert "barcelone" not in frequents
+    # L'expression de deux mots voisins suit la même règle.
+    assert frequents["real madrid"] == {
+        "terme": "real madrid",
+        "commentaires": 5,
+        "negatifs": 1,
+    }
     assert "les" not in frequents and "the" not in frequents
-    assert result["negatifs"] == [
-        {"terme": "arbitre", "occurrences": 5, "part_negatif": 80.0}
-    ]
-    assert result["minimum"] == 3
-    assert result["minimum_negatif"] == 5
+    associes = {item["terme"]: item for item in result["negatifs"]}
+    assert result["negatifs"][0] == {"terme": "arbitre", "commentaires": 5, "negatifs": 4}
+    assert associes["real madrid"] == {
+        "terme": "real madrid",
+        "commentaires": 5,
+        "negatifs": 1,
+    }
+    assert result["minimum"] == 5
+    assert "part_negatif" not in result["frequents"][0]
 
 
 def test_sans_terme_utile():

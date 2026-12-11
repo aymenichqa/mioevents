@@ -82,6 +82,22 @@ La valeur par défaut est 0,55, réglable dans l’environnement.
 Elle vient des données réelles : sur 318 commentaires analysés, le premier quartile des scores est à 0,547.
 À 0,55, 25 % des commentaires passent en incertain ; à 0,60, 29 %.
 
+**Termes.** Un terme est un mot ou une expression de deux mots voisins.
+Il n'est affiché qu'à partir de 5 commentaires sûrs, avec son nombre de commentaires et son nombre de commentaires négatifs : « 4 sur 5 ».
+La part de négatif seule n'est pas affichée.
+
+**Entités citées.** Équipes, joueurs et entraîneurs viennent d'un dictionnaire écrit à la main, un fichier par événement dans `backend/app/core/entites/`.
+Chaque nom a ses alias ; la recherche ignore la casse et les accents.
+Un nom s'affiche à partir de 3 commentaires sûrs, avec son nombre de commentaires et son nombre de négatifs.
+Le panneau est **indicatif, pour un seul match** : il dépend du dictionnaire, pas d'une reconnaissance automatique.
+
+**Thèmes.** Cinq thèmes fermés : arbitrage, entraîneur, joueurs, tactique, diffusion.
+Chaque thème a une description en français et une en anglais dans `backend/app/core/themes.json`, avec le seuil.
+Un commentaire prend le thème le plus proche ; sous le seuil, il tombe dans « autre ».
+L'interface donne le nombre de commentaires et le ton par thème, la part d'« autre » et dix exemples tirés au hasard.
+
+**Un seul endroit par information.** Le périmètre est ici ; les méthodes, les versions des modèles et le protocole d'annotation sont dans `docs/methodologie.md` ; l'installation est dans le `README.md`.
+
 ## Limites
 
 - Un seul match par événement. Rien n’agrège plusieurs matchs.
@@ -108,7 +124,7 @@ Un processus relit les vidéos suivies à intervalle régulier et ne traite que 
 | Graphiques | Recharts, seule bibliothèque de graphiques |
 | API | FastAPI |
 | Ton des commentaires (sentiment) | Hugging Face Transformers : cardiffnlp/twitter-xlm-roberta-base-sentiment |
-| Thèmes | sentence-transformers multilingue |
+| Thèmes | paraphrase-multilingual-MiniLM-L12-v2, par sentence-transformers (Apache-2.0) |
 | Comparaison en français | Un CamemBERT affiné pour le sentiment (choix et licence à vérifier) |
 | Base | PostgreSQL |
 | Déploiement et tests | Docker, pytest |

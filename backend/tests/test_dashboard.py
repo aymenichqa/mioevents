@@ -151,12 +151,10 @@ def test_evenement_sans_commentaire(client):
         "bruit": 0,
     }
     assert body["premier_commentaire"] is None
-    assert body["termes"] == {
-        "frequents": [],
-        "negatifs": [],
-        "minimum": 3,
-        "minimum_negatif": 5,
-    }
+    assert body["termes"] == {"frequents": [], "negatifs": [], "minimum": 5}
+    assert body["entites"]["liste"] == []
+    assert body["themes"]["themes"] == []
+    assert body["themes"]["calcule"] is False
     assert body["evolution"] == []
     assert body["priorite"] == []
     assert body["actualise_le"] is None

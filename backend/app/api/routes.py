@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from app.core import config
 from app.db.database import Comment, Event, Session, Video
 from app.pipeline import bronze, purge, silver
-from app.services import terms, youtube
+from app.services import entites, terms, themes, youtube
 
 router = APIRouter()
 
@@ -422,6 +422,8 @@ def event_dashboard(event_id: str, tranche: int = TRANCHE_DEFAUT):
             "videos": by_video,
             "priorite": priority_rows(rows),
             "termes": terms.top_terms(rows, config.SEUIL_CONFIANCE),
+            "entites": entites.top_entities(rows, config.SEUIL_CONFIANCE, event_id),
+            "themes": themes.summary(rows, config.SEUIL_CONFIANCE),
         }
 
 

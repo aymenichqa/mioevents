@@ -7,5 +7,6 @@ pytest==9.2.0
 pyarrow==26.0.1
 torch==2.15.0
 transformers==4.57.1
+sentence-transformers==5.1.2
 sentencepiece==0.2.3
 protobuf==7.36.2
