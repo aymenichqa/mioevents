@@ -13,10 +13,17 @@ import {
 import { getJson } from "../api.js";
 
 const COULEURS = {
-  positif: "#1b7f4b",
-  neutre: "#8a8a8a",
-  negatif: "#b42318",
-  incertain: "#c2c2bb",
+  positif: "#4f8a6b",
+  neutre: "#a99f96",
+  negatif: "#c0553f",
+  incertain: "#dcd3c8",
+};
+const STYLE_BULLE = {
+  background: "#fffdf9",
+  border: "1px solid #e7ded2",
+  borderRadius: 10,
+  fontSize: 13,
+  color: "#2b2335",
 };
 const TYPES = {
   resume: "Résumé",
@@ -392,10 +399,11 @@ export default function DashboardPage({ apiKey, eventId }) {
           <figure>
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={tranches} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ece4d9" vertical={false} />
                 <XAxis dataKey="etiquette" fontSize={12} interval="preserveStartEnd" />
                 <YAxis fontSize={12} allowDecimals={false} />
                 <Tooltip
+                  contentStyle={STYLE_BULLE}
                   formatter={(valeur, nom) => [valeur, nom]}
                   labelFormatter={(etiquette) => `Tranche ${etiquette}`}
                 />
@@ -613,10 +621,10 @@ export default function DashboardPage({ apiKey, eventId }) {
                 layout="vertical"
                 margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#ece4d9" horizontal={false} />
                 <XAxis type="number" fontSize={12} allowDecimals={false} />
                 <YAxis type="category" dataKey="nom" width={190} fontSize={11} />
-                <Tooltip />
+                <Tooltip contentStyle={STYLE_BULLE} />
                 <Legend />
                 <Bar
                   dataKey="negatif"
