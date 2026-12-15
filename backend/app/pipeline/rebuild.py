@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import delete
 
 from app.core import config
-from app.db.database import Comment, Event, Session, Video, init_db
+from app.db.database import Comment, Event, Session, Video, database_name, init_db, is_test_database
 from app.pipeline import silver
 from app.pipeline.export import read_export
 from app.services.spam import mark_repetitive
@@ -112,6 +112,8 @@ def rebuild_event(session, event_id: str, vider: bool = False) -> dict:
 
 def rebuild(event_id: str | None = None, vider: bool = False) -> dict:
     """Reconstruit un événement, ou tous ceux du silver, et donne les totaux."""
+    if vider and not event_id:
+        raise SystemExit("refus : --vider exige --evenement")
     event_ids = [event_id] if event_id else silver_events()
     totaux = {
         "evenements": len(event_ids),
@@ -135,9 +137,23 @@ def main() -> None:
     parser.add_argument(
         "--vider",
         action="store_true",
-        help="supprime d'abord les commentaires de l'événement",
+        help="supprime d'abord les commentaires de l'événement (exige --evenement)",
+    )
+    parser.add_argument(
+        "--autoriser-base-reelle",
+        action="store_true",
+        help="autorise --vider sur une base dont le nom ne contient pas « test »",
     )
     args = parser.parse_args()
+    print(f"base : {database_name()}")
+    if args.vider:
+        if not args.evenement:
+            raise SystemExit("refus : --vider exige --evenement")
+        if not is_test_database(config.DATABASE_URL) and not args.autoriser_base_reelle:
+            raise SystemExit(
+                "refus : --vider sur une base réelle ; "
+                "ajouter --autoriser-base-reelle après une sauvegarde"
+            )
     init_db()
     print(rebuild(args.evenement, vider=args.vider))
 

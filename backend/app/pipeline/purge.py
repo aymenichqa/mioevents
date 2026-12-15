@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlalchemy import delete
 
 from app.core import config
-from app.db.database import Comment, Session, init_db
+from app.db.database import Comment, Session, database_name, init_db
 from app.pipeline import silver
 
 
@@ -62,6 +62,7 @@ def purge_all(session, days: int | None = None) -> dict:
 
 def main() -> None:
     """Commande dédiée : python -m app.pipeline.purge."""
+    print(f"base : {database_name()}")
     init_db()
     with Session.begin() as session:
         print(purge_all(session))

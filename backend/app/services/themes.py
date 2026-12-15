@@ -12,7 +12,7 @@ import random
 from pathlib import Path
 
 from app.core import config
-from app.db.database import Comment, Session, init_db
+from app.db.database import Comment, Session, database_name, init_db
 from app.services import terms
 
 THEMES_PATH = Path(__file__).resolve().parents[1] / "core" / "themes.json"
@@ -170,6 +170,7 @@ def main() -> None:
         help="recalcule aussi les commentaires déjà classés",
     )
     args = parser.parse_args()
+    print(f"base : {database_name()}")
     init_db()
     with Session.begin() as session:
         result = assign(session, event_id=args.evenement, recompute=args.tout)
