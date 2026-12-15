@@ -193,9 +193,10 @@ Fait : import, stockage, accès par clé, langue (français, anglais, arabe),
 spam, ton des commentaires, thèmes, termes fréquents, entités citées,
 statistiques, tableau de bord React, reconstruction de la base depuis le silver,
 script d'évaluation, build Docker en ligne et hors ligne.
-À faire : import de nouveaux événements pour équilibrer les trois langues,
-Laboratoire, alerte mesurée sur les vrais pics, annotation complète puis mesures
-d'évaluation.
+Le corpus de travail contient 3 événements en français, anglais et arabe :
+2 130 commentaires importés, 1 558 analysés (805 fr, 455 en, 298 ar).
+À faire : Laboratoire, alerte mesurée sur les vrais pics, annotation complète
+puis mesures d'évaluation.
 
 Les méthodes, les versions des modèles, le protocole et les limites sont dans
 `docs/methodologie.md`. Le périmètre est dans `docs/cadrage.md`.

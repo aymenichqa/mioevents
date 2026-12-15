@@ -12,8 +12,10 @@ dans le `README.md`.
 - Un événement est un match. Il regroupe ses vidéos : résumé, réactions,
   conférence de presse, rediffusion.
 - Aucune identité d'auteur n'est stockée : ni nom, ni identifiant de chaîne.
-- L'événement de démonstration `champions-league-2026-12-08-barcelone-manchester-city`
-  contient 3 vidéos et 475 commentaires importés.
+- Le corpus de travail contient 3 événements, 3 vidéos chacun, soit 2 130
+  commentaires importés : `champions-league-2026-12-08-barcelone-manchester-city`
+  (475), `champions-league-2026-12-09-real-madrid-arsenal` (792) et
+  `la-liga-2026-12-13-real-madrid-osasuna` (863).
 - Stockage en trois couches : bronze (réponses brutes de l'API, JSONL), silver
   (texte nettoyé, langue, sans doublon, Parquet), gold (ton et thèmes, PostgreSQL
   et export JSON).
@@ -29,13 +31,15 @@ dans le `README.md`.
 | Ton | modèle de sentiment | positif, neutre ou négatif |
 | Confiance | score du modèle sous `SEUIL_CONFIANCE` (0,55) | le commentaire est **incertain** : compté à part |
 
-Sur les 475 commentaires de la démo : 80 hors périmètre, 77 répétitifs,
-318 analysés, dont 239 sûrs et 79 incertains.
+Sur les 2 130 commentaires importés : 120 répétitifs, 452 hors périmètre,
+1 558 analysés (805 français, 455 anglais, 298 arabes), dont 1 184 sûrs et
+374 incertains. Chaque événement a ses comptes par langue dans
+`docs/rapport/sections/donnees.tex`.
 
 Les incertains ne donnent aucun point au baromètre, à la part de négatif, au
 graphique horaire, aux termes, aux entités ni aux thèmes.
 Les termes, les entités et les thèmes se calculent sur la même base : commentaires
-sûrs, français ou anglais, non répétitifs.
+sûrs, français, anglais ou arabes, non répétitifs.
 
 ## 3. Modèles et versions
 
@@ -62,8 +66,10 @@ poids dans le volume Docker `hf_cache` ; les appels suivants les réutilisent.
   « autre ». Le seuil et les descriptions se règlent dans le même fichier.
 - Le seuil vient des similarités mesurées sur les 239 commentaires sûrs de la
   démo (français et anglais). La médiane est à 0,343 et le premier quartile à
-  0,278. Il reste à revérifier sur les commentaires arabes après import. Voici la
-  part d'« autre » selon le seuil sur la démo :
+  0,278. Vérifié sur le corpus complet, au seuil de 0,30, la part d'« autre »
+  est 33,7 % en français, 30,4 % en anglais et 34,1 % en arabe : le seuil
+  convient aux trois langues. Voici la part d'« autre » selon le seuil sur la
+  démo :
 
   | Seuil | Part d'« autre » | Remarque |
   | --- | --- | --- |
@@ -89,7 +95,8 @@ poids dans le volume Docker `hf_cache` ; les appels suivants les réutilisent.
 ### Entités
 
 - Les équipes, joueurs et entraîneurs viennent d'un dictionnaire écrit à la main,
-  un fichier par événement : `backend/app/core/entites/<identifiant>.json`.
+  un fichier par événement : `backend/app/core/entites/<identifiant>.json`. Les
+  trois événements du corpus ont leur fichier, avec des alias en écriture arabe.
 - Chaque nom a une liste d'alias : « Barcelone », « Barça », « Barca ».
 - La recherche ignore la casse et les accents, et ne coupe pas les mots.
 - Un nom s'affiche à partir de 3 commentaires sûrs.
@@ -113,9 +120,9 @@ poids dans le volume Docker `hf_cache` ; les appels suivants les réutilisent.
 - Courbe confiance / précision, seuils de 0,50 à 0,90 par pas de 0,05, avec le
   nombre de commentaires gardés et leur couverture. Elle sert à justifier
   `SEUIL_CONFIANCE`.
-- Le seuil par défaut, 0,55, vient du premier quartile des scores réels : 0,547
-  sur 318 commentaires. À 0,55, 25 % des commentaires passent en incertain ; à
-  0,60, 29 %.
+- Le seuil par défaut, 0,55, vient du premier quartile des scores réels : 0,555
+  sur les 1 558 commentaires analysés. À 0,55, 24 % des commentaires passent en
+  incertain ; à 0,60, 30 %.
 - Tant que deux personnes n'ont pas annoté toutes les lignes, le script affiche
   « annotation incomplète » et ne donne aucune mesure. Un Macro-F1 partiel ne
   prouve rien.

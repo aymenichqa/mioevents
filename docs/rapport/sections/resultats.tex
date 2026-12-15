@@ -1,5 +1,30 @@
 \section{Résultats}
 
+\subsection{Description du corpus analysé}
+
+Les chiffres ci-dessous décrivent les tons et les thèmes attribués par le
+modèle sur les commentaires sûrs. Ce ne sont pas des mesures de qualité :
+elles attendent l'annotation.
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    Langue & Analysés & Sûrs & Incertains & Positif & Neutre & Négatif & Thème « autre » \\
+    \midrule
+    français & 805 & 609 & 196 & 321 & 33 & 255 & 33,7 \% \\
+    anglais & 455 & 355 & 100 & 153 & 39 & 163 & 30,4 \% \\
+    arabe & 298 & 220 & 78 & 135 & 36 & 49 & 34,1 \% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Commentaires analysés par langue. Les tons et la part de « autre »
+  portent sur les commentaires sûrs.}
+\end{table}
+
+Le corpus est déséquilibré en volume (805 français contre 298 arabes), mais
+chaque langue a assez de commentaires pour le tirage de 60 lignes de
+l'échantillon. Le thème le plus fréquent est « joueurs » dans les trois langues.
+
 \subsection{Mesures d'évaluation}
 
 \begin{table}[h]

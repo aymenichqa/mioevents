@@ -30,13 +30,32 @@ défaut). Seuls les agrégats restent.
 
 \subsection{Chiffres observés}
 
-Sur l'événement de démonstration
-\texttt{champions-league-2026-12-08-barcelone-manchester-city} :
-3 vidéos, 475 commentaires importés. Après filtres : 80 commentaires hors
-langue, 77 répétitifs, 318 analysés. Parmi les analysés, 239 sont sûrs et 79
-incertains.
+Le corpus contient 3 événements, 3 vidéos chacun (une francophone, une
+anglophone, une arabophone), soit 2 130 commentaires importés.
 
-Ces chiffres décrivent un seul match. Ils ne sont pas une mesure de qualité du
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Événement & Importés & Répétitifs & fr & en & ar & Autre \\
+    \midrule
+    Barcelone -- Manchester City & 475 & 77 & 279 & 40 & 0 & 79 \\
+    Real Madrid -- Arsenal & 792 & 14 & 256 & 267 & 73 & 182 \\
+    Real Madrid -- Osasuna & 863 & 29 & 270 & 148 & 225 & 191 \\
+    \midrule
+    Total & 2 130 & 120 & 805 & 455 & 298 & 452 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Commentaires importés par événement. Les colonnes fr, en, ar et Autre
+  comptent les commentaires non répétitifs. « Autre » regroupe les langues hors
+  périmètre et les textes sans langue détectée.}
+\end{table}
+
+Après filtres : 1 558 commentaires analysés, dont 1 184 sûrs et 374 incertains
+(voir le détail par langue dans la section Résultats). Le premier match ne
+contient pas de commentaire arabe ; l'arabe vient des deux autres.
+
+Ces chiffres décrivent le corpus. Ils ne sont pas une mesure de qualité du
 modèle.
 
 \subsection{Conformité}

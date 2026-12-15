@@ -1,22 +1,22 @@
 {
   "equipes": {
-    "Barcelone": ["Barça", "Barca", "Barcelona", "FCB"],
-    "Manchester City": ["City", "Man City", "Manchester"]
+    "Barcelone": ["Barça", "Barca", "Barcelona", "FCB", "برشلونة"],
+    "Manchester City": ["City", "Man City", "Manchester", "مانشستر سيتي", "مانشستر"]
   },
   "joueurs": {
-    "Lamine Yamal": ["Yamal"],
-    "Pedri": ["Pedri"],
-    "Raphinha": ["Raphina", "Raphinha"],
-    "Dani Olmo": ["Olmo"],
-    "Marc Bernal": ["Bernal"],
-    "Eric Garcia": ["Garcia"],
-    "Rodri": ["Rodri"],
-    "Josko Gvardiol": ["Gvardiol"],
-    "Erling Haaland": ["Haaland"],
-    "Karim Adeyemi": ["Adeyemi"],
-    "Anthony Gordon": ["Gordon"]
+    "Lamine Yamal": ["Yamal", "لامين يامال"],
+    "Pedri": ["Pedri", "بيدري"],
+    "Raphinha": ["Raphina", "Raphinha", "رافينيا"],
+    "Dani Olmo": ["Olmo", "أولمو"],
+    "Marc Bernal": ["Bernal", "برنال"],
+    "Eric Garcia": ["Garcia", "غارسيا"],
+    "Rodri": ["Rodri", "رودري"],
+    "Josko Gvardiol": ["Gvardiol", "غفارديول"],
+    "Erling Haaland": ["Haaland", "هالاند"],
+    "Karim Adeyemi": ["Adeyemi", "أدييمي"],
+    "Anthony Gordon": ["Gordon", "غوردون"]
   },
   "entraineurs": {
-    "Hansi Flick": ["Flick"]
+    "Hansi Flick": ["Flick", "فليك"]
   }
 }

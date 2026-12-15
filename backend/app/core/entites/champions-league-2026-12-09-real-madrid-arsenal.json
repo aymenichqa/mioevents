@@ -1,0 +1,48 @@
+{
+  "equipes": {
+    "Real Madrid": ["Madrid", "ريال مدريد", "الريال", "ريال"],
+    "Arsenal": ["Gunners", "أرسنال", "ارسنال"]
+  },
+  "joueurs": {
+    "Kylian Mbappé": ["Mbappé", "Mbappe", "مبابي"],
+    "Vinícius Júnior": ["Vinícius", "Vinicius", "Vini", "فينيسيوس"],
+    "Jude Bellingham": ["Bellingham", "بيلينغهام", "بيلينجهام"],
+    "Rodrygo": ["Rodrygo", "رودريغو"],
+    "Federico Valverde": ["Valverde", "فالفيردي"],
+    "Eduardo Camavinga": ["Camavinga", "كامافينغا"],
+    "Aurélien Tchouaméni": ["Tchouaméni", "Tchouameni", "تشواميني"],
+    "Arda Güler": ["Güler", "Guler", "أردا"],
+    "Thibaut Courtois": ["Courtois", "كورتوا"],
+    "Éder Militão": ["Militão", "Militao", "ميليتاو"],
+    "Antonio Rüdiger": ["Rüdiger", "Rudiger", "روديغر"],
+    "Trent Alexander-Arnold": ["Alexander-Arnold", "Trent", "ألكسندر أرنولد"],
+    "Dean Huijsen": ["Huijsen", "هويسن"],
+    "Ferland Mendy": ["Mendy", "ميندي"],
+    "Brahim Díaz": ["Brahim", "إبراهيم دياز"],
+    "Dani Carvajal": ["Carvajal", "كارفاخال"],
+    "Endrick": ["Endrick", "إندريك"],
+    "Bukayo Saka": ["Saka", "ساكا"],
+    "Martin Ødegaard": ["Ødegaard", "Odegaard", "أوديغارد"],
+    "Declan Rice": ["Rice", "رايس"],
+    "William Saliba": ["Saliba", "ساليبا"],
+    "Gabriel Magalhães": ["Magalhães", "Magalhaes", "ماغاليس"],
+    "Gabriel Martinelli": ["Martinelli", "مارتينيلي"],
+    "Leandro Trossard": ["Trossard", "تروسار"],
+    "Kai Havertz": ["Havertz", "هافرتز"],
+    "Viktor Gyökeres": ["Gyökeres", "Gyokeres", "غوكيريس"],
+    "David Raya": ["Raya", "رايا"],
+    "Jurriën Timber": ["Timber", "تيمبر"],
+    "Mikel Merino": ["Merino", "ميرينو"],
+    "Myles Lewis-Skelly": ["Lewis-Skelly", "لويس سكيلي"],
+    "Eberechi Eze": ["Eze", "إيزي"],
+    "Noni Madueke": ["Madueke", "مادويكي"],
+    "Martin Zubimendi": ["Zubimendi", "زوبيميندي"],
+    "Riccardo Calafiori": ["Calafiori", "كالافيوري"],
+    "Ben White": ["Ben White"],
+    "Gabriel Jesus": ["Gabriel Jesus"]
+  },
+  "entraineurs": {
+    "Xabi Alonso": ["Alonso", "ألونسو", "تشابي ألونسو"],
+    "Mikel Arteta": ["Arteta", "أرتيتا"]
+  }
+}
