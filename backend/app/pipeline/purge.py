@@ -1,12 +1,13 @@
 """Purge des textes de plus de 30 jours, dans la base et dans les fichiers."""
 
+import argparse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import delete
 
 from app.core import config
-from app.db.database import Comment, Session, database_name, init_db
+from app.db.database import Comment, Session, database_name, init_db, is_test_database
 from app.pipeline import silver
 
 
@@ -61,8 +62,20 @@ def purge_all(session, days: int | None = None) -> dict:
 
 
 def main() -> None:
-    """Commande dédiée : python -m app.pipeline.purge."""
+    """Commande dédiée : python -m app.pipeline.purge [--autoriser-base-reelle]."""
+    parser = argparse.ArgumentParser(description="Purge les textes de plus de 30 jours.")
+    parser.add_argument(
+        "--autoriser-base-reelle",
+        action="store_true",
+        help="autorise la purge sur une base dont le nom ne contient pas « test »",
+    )
+    args = parser.parse_args()
     print(f"base : {database_name()}")
+    if not is_test_database(config.DATABASE_URL) and not args.autoriser_base_reelle:
+        raise SystemExit(
+            "refus : purge sur une base réelle ; "
+            "ajouter --autoriser-base-reelle après une sauvegarde"
+        )
     init_db()
     with Session.begin() as session:
         print(purge_all(session))
