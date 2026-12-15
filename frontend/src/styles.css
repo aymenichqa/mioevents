@@ -246,6 +246,67 @@ h3 {
   display: block;
 }
 
+.entonnoir {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.entonnoir-ligne {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) 8rem;
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.entonnoir-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.entonnoir-nom {
+  font-size: 0.9rem;
+}
+
+.entonnoir-barre {
+  background: var(--fond);
+  border: 1px solid var(--bord);
+  border-radius: 4px;
+  height: 1.1rem;
+  overflow: hidden;
+}
+
+.entonnoir-part {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.entonnoir-part.ecartee {
+  background: #c2c2bb;
+}
+
+.entonnoir-valeur {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.entonnoir-ligne .bulle {
+  left: 0;
+  right: auto;
+  top: 2.1rem;
+  width: min(28rem, 92%);
+}
+
+.entonnoir-ligne:has(.info:hover) .bulle,
+.entonnoir-ligne:has(.info:focus-visible) .bulle,
+.entonnoir-ligne:focus-within .bulle {
+  display: block;
+}
+
 .deux-colonnes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
@@ -396,5 +457,15 @@ a {
 
   .indicateur-valeur {
     font-size: 1.5rem;
+  }
+
+  .entonnoir-ligne {
+    grid-template-columns: 8rem minmax(0, 1fr);
+  }
+
+  .entonnoir-valeur {
+    grid-column: 2;
+    text-align: left;
+    font-size: 0.9rem;
   }
 }

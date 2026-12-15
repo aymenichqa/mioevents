@@ -85,6 +85,79 @@ function Indicateur({ titre, valeur, unite, aide }) {
   );
 }
 
+const ENTONNOIR = [
+  ["collectes", "Collectés", "Tous les commentaires importés de l'événement, avant tout filtre."],
+  ["hors_langue", "Hors langue", "Commentaires ni français ni anglais. Ils sont comptés ici, puis écartés de l'analyse."],
+  ["repetitifs", "Répétitifs", "Texte normalisé présent au moins 5 fois dans une même vidéo. Ils ne reçoivent pas de ton."],
+  ["analyses", "Analysés", "Commentaires français ou anglais, non répétitifs, qui ont reçu un ton. Ce nombre comprend les incertains."],
+  ["surs", "Sûrs", "Analysés dont le score atteint le seuil de confiance. C'est la base du baromètre et des pourcentages."],
+  ["incertains", "Incertains", "Analysés dont le score reste sous le seuil de confiance. Ils sont comptés à part."],
+];
+
+function Entonnoir({ perimetre }) {
+  const total = perimetre.total;
+  const valeurs = {
+    collectes: perimetre.total,
+    hors_langue: perimetre.hors_perimetre,
+    repetitifs: perimetre.repetitifs,
+    analyses: perimetre.analyses,
+    surs: perimetre.surs,
+    incertains: perimetre.incertains,
+  };
+  const sansTon = perimetre.sentiment.non_analyse ?? 0;
+  return (
+    <section className="card" aria-labelledby="titre-entonnoir">
+      <h2 id="titre-entonnoir">Du brut à l'analysé</h2>
+      <p className="aide">
+        Chaque barre se lit par rapport aux commentaires collectés. Les deux
+        premiers filtres écartent des commentaires ; les suivants disent ce qui
+        reste et ce que le modèle sait traiter.
+      </p>
+      <div className="entonnoir">
+        {ENTONNOIR.map(([cle, titre, aide]) => {
+          const valeur = valeurs[cle];
+          const largeur = total ? Math.round((100 * valeur) / total) : 0;
+          const ecarte = cle === "hors_langue" || cle === "repetitifs";
+          const id = `entonnoir-${cle}`;
+          return (
+            <div className="entonnoir-ligne" key={cle}>
+              <div className="entonnoir-tete">
+                <span className="entonnoir-nom">{titre}</span>
+                <button
+                  type="button"
+                  className="info"
+                  aria-label={`Calcul de ${titre}`}
+                  aria-describedby={id}
+                >
+                  ?
+                </button>
+              </div>
+              <div className="entonnoir-barre" aria-hidden="true">
+                <span
+                  className={ecarte ? "entonnoir-part ecartee" : "entonnoir-part"}
+                  style={{ width: `${largeur}%` }}
+                />
+              </div>
+              <p className="entonnoir-valeur">
+                {nombre(valeur)} <span className="unite">{total ? part(valeur, total) : "0 %"}</span>
+              </p>
+              <p className="bulle" id={id} role="tooltip">
+                {aide}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      {sansTon > 0 ? (
+        <p className="aide">
+          {sansTon} commentaire(s) français ou anglais n'ont pas encore de ton :
+          analysés = sûrs + incertains + ces commentaires sans ton.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function Etat({ texte }) {
   return (
     <p className="etat" role="status">
@@ -302,6 +375,8 @@ export default function DashboardPage({ apiKey, eventId }) {
           aide="Commentaires répétitifs, plus commentaires hors périmètre (autre langue que français ou anglais). Ils ne comptent pas dans les pourcentages."
         />
       </section>
+
+      <Entonnoir perimetre={perimetre} />
 
       <section className="card" aria-labelledby="titre-evolution">
         <h2 id="titre-evolution">
