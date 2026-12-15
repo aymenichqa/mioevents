@@ -17,3 +17,17 @@ frontend/dist/
 
 # Base locale
 *.db
+
+# Roues Python téléchargées
+wheels/*
+!wheels/.gitkeep
+
+# Sauvegardes de la base
+sauvegardes/
+
+# Fichiers locaux
+*.dump
+*.sql
+echantillon.csv
+dist/
+data/annotation/
