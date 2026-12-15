@@ -1,7 +1,13 @@
 FROM python:3.12-slim
+ARG HORS_LIGNE=0
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
-RUN pip install --no-cache-dir --timeout 600 --retries 5 -r requirements.txt
+COPY requirements.txt ./
+RUN --mount=type=bind,from=roues,target=/roues \
+    if [ "$HORS_LIGNE" = "1" ]; then \
+      cd /roues && sha256sum -c SHA256SUMS && \
+      pip install --no-cache-dir --no-index --find-links=/roues -r /app/requirements.txt; \
+    else \
+      pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r /app/requirements.txt; \
+    fi
 COPY . .
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
