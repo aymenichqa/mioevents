@@ -21,11 +21,15 @@ def init_db() -> None:
     Base.metadata.create_all(engine)
 
 
+def database_name(url: str | None = None) -> str:
+    """Renvoie le nom de la base lu dans l'URL, sans utilisateur ni mot de passe."""
+    path = urlparse(url or DATABASE_URL).path
+    return path.rstrip("/").rsplit("/", 1)[-1] or "inconnue"
+
+
 def is_test_database(url: str) -> bool:
     """Vrai si l'URL vise une base de test, c'est-à-dire un nom qui contient test."""
-    path = urlparse(url).path or url
-    name = path.rstrip("/").rsplit("/", 1)[-1]
-    return "test" in name.lower()
+    return "test" in database_name(url).lower()
 
 
 class Event(Base):
