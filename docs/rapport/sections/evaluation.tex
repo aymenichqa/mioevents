@@ -1,0 +1,44 @@
+\section{Évaluation}
+
+\subsection{Protocole}
+
+L'échantillon est tiré au hasard, avec la graine 2026 : 100 commentaires
+français et 60 anglais, analysés et non répétitifs. Le fichier
+\texttt{data/annotation/echantillon.csv} ne contient aucune prédiction du
+modèle, ni ton, ni score : deux personnes annotent sans être influencées.
+
+Colonnes : \texttt{id}, \texttt{texte}, \texttt{annotateur\_1},
+\texttt{annotateur\_2}, \texttt{ironie}, \texttt{doute}. Les deux annotateurs
+utilisent les trois tons du modèle : positif, neutre, négatif.
+
+\subsection{Mesures prévues}
+
+\begin{itemize}
+  \item Macro-F1 du modèle et de la baseline, séparément pour le français et
+        l'anglais.
+  \item Accord de Cohen entre les deux annotateurs, sur le même échantillon.
+  \item Courbe confiance / précision, seuils de 0,50 à 0,90 par pas de 0,05,
+        avec le nombre de commentaires gardés et leur couverture.
+  \item Analyse des 20 erreurs typiques.
+\end{itemize}
+
+Le seuil par défaut, 0,55, vient du premier quartile des scores réels : 0,547
+sur 318 commentaires. À 0,55, 25 \% des commentaires passent en incertain ; à
+0,60, 29 \%.
+
+\subsection{Robustesse hors YouTube}
+
+Le texte YouTube ne se conserve pas au-delà de 30 jours. Un corpus public sert
+donc à mesurer la robustesse sur des textes qui ne viennent pas du projet. Le
+script \texttt{evaluation/evaluer.py} accepte ce corpus avec
+\texttt{--corpus <fichier.csv>}, colonnes \texttt{texte}, \texttt{ton} et
+\texttt{langue}. Il compare le modèle et la baseline langue par langue.
+
+Le corpus candidat et les deux modèles candidats restent à valider par le
+binôme avant tout téléchargement. Aucun résultat n'est avancé ici.
+
+\subsection{État}
+
+L'annotation est en cours. Tant que deux personnes n'ont pas annoté toutes les
+lignes, le script affiche « annotation incomplète » et ne donne aucune mesure.
+Un Macro-F1 partiel ne prouve rien.

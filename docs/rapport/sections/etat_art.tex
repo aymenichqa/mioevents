@@ -1,0 +1,23 @@
+\section{État de l'art court}
+
+L'analyse de sentiment des textes courts repose aujourd'hui sur deux familles de
+méthodes.
+
+\textbf{Les lexiques.} Un dictionnaire de mots positifs et négatifs donne un
+score simple, sans modèle ni entraînement. C'est rapide et explicite, mais
+l'ironie, la négation et l'argot lui échappent. Le projet garde un lexique comme
+baseline : si le modèle ne fait pas mieux, il n'apporte rien.
+
+\textbf{Les modèles pré-entraînés.} Un modèle de langue fine-tuné sur des avis
+ou des tweets classe chaque texte. Les modèles multilingues traitent plusieurs
+langues avec un seul jeu de poids. Ils sont plus lourds et plus lents sur
+processeur, mais mieux adaptés aux tournures réelles.
+
+Pour les sujets, deux approches se complètent. Une liste de thèmes fermée,
+comparée par similarité de phrases, donne des catégories stables et
+interprétables. Un regroupement non supervisé (KMeans sur des vecteurs) montre
+les sujets présents dans les données, sans liste écrite à l'avance. Le projet
+utilise la première dans l'interface, et la seconde en exploration.
+
+Ce rapport ne prétend pas à une revue exhaustive. Il décrit les choix du projet
+et les compare à une baseline mesurable.

@@ -1,0 +1,87 @@
+\section{Méthode}
+
+\subsection{Chaîne de traitement}
+
+Une seule commande enchaîne les étapes d'un événement :
+
+\begin{center}
+\texttt{python -m app.pipeline.run --evenement <id>}
+\end{center}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    Étape & Entrée & Sortie \\
+    \midrule
+    \texttt{import} & vidéos et API YouTube & bronze du jour \\
+    \texttt{bronze} & fichiers bronze & contrôle, sans écriture \\
+    \texttt{silver} & bronze nettoyé & silver et table \texttt{comment} \\
+    \texttt{langue} & textes silver et base & colonne \texttt{langue} \\
+    \texttt{repetition} & commentaires & colonne \texttt{repetitif} \\
+    \texttt{ton} & commentaires fr et en & \texttt{sentiment}, \texttt{sentiment\_score} \\
+    \texttt{incertitude} & tons et scores & comptage sous le seuil \\
+    \texttt{themes} & commentaires analysés & colonne \texttt{theme} \\
+    \texttt{export} & base de l'événement & fichier gold JSON \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les étapes du pipeline.}
+\end{table}
+
+Chaque étape affiche ce qu'elle lit, ce qu'elle écrit, le nombre de lignes et sa
+durée. Toutes les écritures se font par identifiant : relancer une étape ne crée
+pas de doublon. Aucune étape ne supprime de ligne.
+
+\subsection{Filtres, dans l'ordre}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Étape & Règle \\
+    \midrule
+    Langue & français ou anglais seulement \\
+    Répétition & texte normalisé présent au moins 5 fois dans une vidéo \\
+    Ton & modèle de sentiment \\
+    Confiance & score sous \texttt{SEUIL\_CONFIANCE} (0,55) : incertain \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les filtres appliqués avant les statistiques.}
+\end{table}
+
+\subsection{Modèles}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    Usage & Modèle & Version \\
+    \midrule
+    Ton & \texttt{cardiffnlp/twitter-xlm-roberta-base-sentiment} & transformers 4.57.1, torch 2.15.0 (CPU) \\
+    Thèmes & \texttt{sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2} & sentence-transformers 5.1.2 \\
+    Baseline & lexique de mots et d'emojis & sans modèle \\
+    \bottomrule
+  \end{tabular}
+  \caption{Modèles utilisés. Les deux modèles tournent sur le processeur.}
+\end{table}
+
+La licence du modèle de sentiment n'est pas encore vérifiée : à contrôler sur sa
+page Hugging Face.
+
+\subsection{Thèmes}
+
+Cinq thèmes fermés : arbitrage, entraîneur, joueurs, tactique, diffusion. Chaque
+thème a une description en français et une en anglais. Un commentaire prend le
+thème le plus proche ; sous le seuil (0,30 par défaut), il reçoit « autre ».
+
+Le seuil vient des similarités mesurées sur les 239 commentaires sûrs :
+médiane 0,343, premier quartile 0,278. La part d'« autre » passe de 5,9 \% à
+0,20 à 52,3 \% à 0,35. Le seuil de 0,30 donne 35,1 \%.
+
+\subsection{Indicateurs}
+
+Le baromètre vaut la part de positif moins la part de négatif, en points de
+$-100$ à $+100$, sur les commentaires sûrs. La part de négatif divise les
+négatifs par les sûrs. Les incertains, les répétitifs et les autres langues sont
+exclus. Le tableau de bord affiche aussi l'évolution par tranche d'une heure,
+les termes fréquents, les entités citées et le ton par thème.

@@ -1,0 +1,50 @@
+\section{Données et conformité}
+
+\subsection{Source}
+
+Les commentaires viennent de l'API YouTube Data v3, méthode
+\texttt{commentThreads.list}. Seuls les commentaires de premier niveau sont
+importés, trois pages de 100 au maximum par vidéo, soit 300 commentaires par
+vidéo. Un événement est un match ; il regroupe ses vidéos : résumé, réactions,
+conférence de presse, rediffusion.
+
+Aucune identité d'auteur n'est stockée : ni nom, ni identifiant de chaîne. Le
+texte des commentaires est purgé après \texttt{PURGE\_DAYS} jours (30 par
+défaut). Seuls les agrégats restent.
+
+\subsection{Stockage en trois couches}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    Couche & Contenu & Stockage \\
+    \midrule
+    Bronze & réponses brutes de l'API & fichiers JSONL \\
+    Silver & texte nettoyé, langue, sans doublon & fichiers Parquet \\
+    Gold & ton, thèmes, export & PostgreSQL et JSON \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les trois couches du datalake local.}
+\end{table}
+
+\subsection{Chiffres observés}
+
+Sur l'événement de démonstration
+\texttt{champions-league-2026-12-08-barcelone-manchester-city} :
+3 vidéos, 475 commentaires importés. Après filtres : 80 commentaires hors
+langue, 77 répétitifs, 318 analysés. Parmi les analysés, 239 sont sûrs et 79
+incertains.
+
+Ces chiffres décrivent un seul match. Ils ne sont pas une mesure de qualité du
+modèle.
+
+\subsection{Conformité}
+
+\begin{itemize}
+  \item Aucun nom d'auteur n'est conservé.
+  \item Les commentaires sont purgés à 30 jours ; les agrégats restent.
+  \item L'API est protégée par une clé d'accès.
+  \item L'analyse de sentiment relève d'un amendement aux règles développeur de
+        YouTube : à lire et à accepter avant la démonstration.
+\end{itemize}

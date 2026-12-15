@@ -1,0 +1,21 @@
+\section{Introduction}
+
+Un match de football produit des milliers de commentaires sur YouTube. Un
+responsable de club ou un journaliste ne peut pas les lire tous. Les outils
+classiques comptent les messages, mais ne disent ni de quoi ils parlent, ni
+lesquels sont négatifs et sûrs.
+
+Mioevents répond à trois questions pour un match :
+\begin{itemize}
+  \item De quoi parlent les supporters ?
+  \item Avec quel ton ?
+  \item Quels commentaires négatifs lire en premier ?
+\end{itemize}
+
+Le projet est un radar de conversations, pas un réseau social. Il lit les
+commentaires publics par l'API officielle YouTube, les analyse localement, puis
+affiche un tableau de bord. Aucun nom d'auteur n'est stocké.
+
+Le périmètre est volontairement limité : un match par événement, deux langues
+(français et anglais), les commentaires de premier niveau. Le rapport décrit ce
+périmètre, la méthode, puis le protocole d'évaluation.
