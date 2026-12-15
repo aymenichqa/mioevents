@@ -28,8 +28,9 @@ def test_langue_et_nettoyage():
 
 
 def test_langue_regle_complete():
-    """Arabe et arabizi restent autre ; les accents comptent pour le français."""
-    assert detect_language("السلام عليكم يا جماعة") == "autre"
+    """L'écriture arabe donne ar ; l'arabizi reste autre ; les accents comptent pour le français."""
+    assert detect_language("السلام عليكم يا جماعة") == "ar"
+    assert detect_language("الحكم ظلمنا اليوم") == "ar"
     assert detect_language("3la slamtek khoya, b7al walo") == "autre"
     assert detect_language("gg") == "autre"
     assert detect_language("C'est un match de fou, l'équipe est très bonne") == "fr"
@@ -153,3 +154,4 @@ def test_purge_base_et_fichiers():
     with Session() as session:
         assert session.get(Comment, "purge-1") is None
     assert not silver.silver_path("ev-purge", "vid-purge").exists()
+

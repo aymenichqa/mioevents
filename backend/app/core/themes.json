@@ -2,26 +2,32 @@
   "modele": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "licence": "Apache-2.0",
   "seuil": 0.3,
+  "langues": ["fr", "en", "ar"],
   "themes": {
     "arbitrage": {
       "fr": "L'arbitre, ses décisions, le penalty, le carton, le hors-jeu, la VAR.",
-      "en": "The referee, his decisions, a penalty, a card, offside, the VAR."
+      "en": "The referee, his decisions, a penalty, a card, offside, the VAR.",
+      "ar": "الحكم وقراراته، ضربة الجزاء، البطاقة، التسلل، تقنية الفيديو."
     },
     "entraineur": {
       "fr": "L'entraîneur, le coach, ses choix, sa composition d'équipe, son remplacement.",
-      "en": "The manager, the coach, his choices, his line-up, his substitution."
+      "en": "The manager, the coach, his choices, his line-up, his substitution.",
+      "ar": "المدرب، اختياراته، تشكيلة الفريق، التبديلات."
     },
     "joueurs": {
       "fr": "Un joueur, un attaquant, un gardien, sa performance, son but, son erreur.",
-      "en": "A player, a striker, a goalkeeper, his performance, his goal, his mistake."
+      "en": "A player, a striker, a goalkeeper, his performance, his goal, his mistake.",
+      "ar": "لاعب، مهاجم، حارس المرمى، أداؤه، هدفه، أخطاؤه."
     },
     "tactique": {
       "fr": "La tactique, le système de jeu, la défense, la pression, le milieu de terrain.",
-      "en": "Tactics, the formation, the defence, the press, the midfield."
+      "en": "Tactics, the formation, the defence, the press, the midfield.",
+      "ar": "التكتيك، خطة اللعب، الدفاع، الضغط، وسط الميدان."
     },
     "diffusion": {
       "fr": "La diffusion, le streaming, la chaîne, le commentateur, le son, la coupure.",
-      "en": "The broadcast, the stream, the channel, the commentator, the sound, the outage."
+      "en": "The broadcast, the stream, the channel, the commentator, the sound, the outage.",
+      "ar": "البث، البث المباشر، القناة، المعلق، الصوت، انقطاع البث."
     }
   }
 }

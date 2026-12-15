@@ -28,13 +28,18 @@ def load_config(path: Path = THEMES_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def langues(data: dict) -> list[str]:
+    """Donne les langues des descriptions ; sans réglage, français et anglais."""
+    return list(data.get("langues") or ["fr", "en"])
+
+
 def descriptions(data: dict) -> tuple[list[str], list[str]]:
-    """Donne la liste des clés de thèmes et les textes à comparer (français et anglais)."""
+    """Donne la liste des clés de thèmes et les textes à comparer, langue par langue."""
     cles = list(data["themes"])
     textes = [
-        texte
+        data["themes"][cle][langue]
         for cle in cles
-        for texte in (data["themes"][cle]["fr"], data["themes"][cle]["en"])
+        for langue in langues(data)
     ]
     return cles, textes
 
@@ -50,11 +55,14 @@ def choose(similarites: list[float], seuil: float) -> int | None:
 
 
 def best_by_theme(scores: list[float], cles: list[str]) -> list[float]:
-    """Garde, pour chaque thème, la meilleure similarité entre le français et l'anglais."""
+    """Garde, pour chaque thème, la meilleure similarité entre ses descriptions."""
+    if not cles:
+        return []
+    largeur = len(scores) // len(cles)
     par_theme = []
     for position in range(len(cles)):
-        paire = scores[2 * position : 2 * position + 2]
-        par_theme.append(max(paire) if paire else 0.0)
+        bloc = scores[largeur * position : largeur * position + largeur]
+        par_theme.append(max(bloc) if bloc else 0.0)
     return par_theme
 
 
@@ -82,16 +90,20 @@ def dot(gauche: list[float], droite: list[float]) -> float:
 
 
 def theme_of(
-    vecteur: list[float], references: list[list[float]], seuil: float
+    vecteur: list[float], references: list[list[float]], seuil: float, nombre_cles: int | None = None
 ) -> int | None:
     """Donne la position du thème d'un commentaire, ou None s'il reste incertain."""
     scores = [dot(vecteur, reference) for reference in references]
-    par_theme = [max(scores[position : position + 2]) for position in range(0, len(scores), 2)]
+    largeur = len(references) // nombre_cles if nombre_cles else 2
+    par_theme = [
+        max(scores[position : position + largeur])
+        for position in range(0, len(scores), largeur)
+    ]
     return choose(par_theme, seuil)
 
 
 def assign(session, event_id: str | None = None, recompute: bool = False) -> dict:
-    """Écrit le thème des commentaires français et anglais, non répétitifs et analysés.
+    """Écrit le thème des commentaires fr, en et ar, non répétitifs et analysés.
 
     Par défaut seuls les commentaires sans thème sont traités. ``recompute``
     recalcule aussi les autres. Les commentaires hors périmètre restent sans thème.
@@ -114,7 +126,7 @@ def assign(session, event_id: str | None = None, recompute: bool = False) -> dic
         chunk = rows[start : start + 32]
         vecteurs = embed([row.texte for row in chunk])
         for row, vecteur in zip(chunk, vecteurs):
-            position = theme_of(vecteur, references, data["seuil"])
+            position = theme_of(vecteur, references, data["seuil"], len(cles))
             row.theme = cles[position] if position is not None else AUTRE
             comptes[row.theme] = comptes.get(row.theme, 0) + 1
     return {"commentaires_themes": len(rows), "par_theme": comptes}

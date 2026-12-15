@@ -2,8 +2,8 @@
 
 \subsection{Protocole}
 
-L'échantillon est tiré au hasard, avec la graine 2026 : 100 commentaires
-français et 60 anglais, analysés et non répétitifs. Le fichier
+L'échantillon est tiré au hasard, avec la graine 2026 : 60 commentaires
+français, 60 anglais et 60 arabes, analysés et non répétitifs. Le fichier
 \texttt{data/annotation/echantillon.csv} ne contient aucune prédiction du
 modèle, ni ton, ni score : deux personnes annotent sans être influencées.
 
@@ -14,8 +14,8 @@ utilisent les trois tons du modèle : positif, neutre, négatif.
 \subsection{Mesures prévues}
 
 \begin{itemize}
-  \item Macro-F1 du modèle et de la baseline, séparément pour le français et
-        l'anglais.
+  \item Macro-F1 du modèle et de la baseline, séparément pour le français,
+        l'anglais et l'arabe.
   \item Accord de Cohen entre les deux annotateurs, sur le même échantillon.
   \item Courbe confiance / précision, seuils de 0,50 à 0,90 par pas de 0,05,
         avec le nombre de commentaires gardés et leur couverture.

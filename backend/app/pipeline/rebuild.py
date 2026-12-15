@@ -14,7 +14,7 @@ from app.pipeline.export import read_export
 from app.services.spam import mark_repetitive
 
 EVENT_ID_RE = re.compile(r"^(?P<competition>.+)-(?P<date>\d{4}-\d{2}-\d{2})-(?P<reste>.+)$")
-LANGUES = ("fr", "en")
+LANGUES = ("fr", "en", "ar")
 
 
 def event_from_id(event_id: str) -> dict:

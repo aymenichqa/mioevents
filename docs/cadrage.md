@@ -60,15 +60,16 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 La démonstration ne montre que les commentaires réels importés.
 Les tests automatiques utilisent leurs propres textes inventés, sans générateur séparé.
 
-Français et anglais seulement : les autres langues sont comptées à part, sans être analysées.
+Français, anglais et arabe seulement : les autres langues sont comptées à part, sans être analysées.
 
 **Règle de langue.** Le texte est mis en minuscules, puis découpé sur les apostrophes et les tirets.
 Chaque mot présent dans une liste de mots fréquents donne un point à sa langue.
 Un mot accentué donne deux points de plus au français, dans la limite de trois mots.
-L’écriture arabe et l’arabizi donnent toujours « autre ».
+Un texte dont la majorité des lettres est en écriture arabe donne « ar ».
+L’arabizi (arabe écrit en lettres latines) donne toujours « autre ».
 Une égalité, ou un texte sans mot connu, donne aussi « autre ».
 
-**Périmètre analysé.** Seuls les commentaires français et anglais, non répétitifs, reçoivent un ton.
+**Périmètre analysé.** Seuls les commentaires français, anglais et arabes, non répétitifs, reçoivent un ton.
 Les autres langues et les commentaires répétitifs restent non analysés.
 Un commentaire est **répétitif** quand son texte normalisé (minuscules, sans ponctuation) apparaît au moins 5 fois dans une même vidéo.
 Les statistiques donnent le total, les analysés, le hors périmètre et les répétitifs ; les deux derniers sont comptés à part et exclus des pourcentages.
@@ -92,7 +93,8 @@ Un nom s'affiche à partir de 3 commentaires sûrs, avec son nombre de commentai
 Le panneau est **indicatif, pour un seul match** : il dépend du dictionnaire, pas d'une reconnaissance automatique.
 
 **Thèmes.** Cinq thèmes fermés : arbitrage, entraîneur, joueurs, tactique, diffusion.
-Chaque thème a une description en français et une en anglais dans `backend/app/core/themes.json`, avec le seuil.
+Chaque thème a une description en français, une en anglais et une en arabe dans `backend/app/core/themes.json`, avec le seuil.
+Le seuil de 0,30 a été mesuré sur les commentaires français et anglais : il reste à revérifier sur les commentaires arabes.
 Un commentaire prend le thème le plus proche ; sous le seuil, il tombe dans « autre ».
 L'interface donne le nombre de commentaires et le ton par thème, la part d'« autre » et dix exemples tirés au hasard.
 
@@ -105,6 +107,7 @@ L'interface donne le nombre de commentaires et le ton par thème, la part d'« a
 - Les réponses aux commentaires ne sont pas importées.
 - Le modèle mesure le ton du texte, pas l’avis envers un club : « l’arbitre est nul » est négatif, mais le modèle ne sait pas quel club est visé.
 - L’argot du football et l’ironie sont mal gérés : « encore un chef-d’œuvre de l’arbitre » peut passer pour du positif.
+- La darija écrite en lettres arabes est comptée comme arabe ; le modèle, entraîné sur l’arabe standard, peut la classer de travers.
 
 ## Pipeline et datalake
 
@@ -171,7 +174,7 @@ Deux pages seulement, chacune répond à une question.
 | Événements | Sur quoi travaille-t-on ? | Liste des matchs, création d’un événement, ajout de vidéos, import |
 | Tableau de bord | Est-ce que ça va mal, pourquoi, que traiter en premier ? | Bandeau d’actualisation, cinq indicateurs, évolution, termes fréquents, comparaison des vidéos, commentaires négatifs les plus sûrs |
 
-Indicateurs, tous calculés sur les commentaires français ou anglais et non répétitifs :
+Indicateurs, tous calculés sur les commentaires français, anglais ou arabes et non répétitifs :
 
 | Indicateur | Calcul |
 | --- | --- |
@@ -194,7 +197,7 @@ L’interface affiche « dernière actualisation : il y a X min », jamais « te
 
 **Ce dont parlent les supporters.** Les 15 mots ou couples de mots voisins les plus fréquents, puis les termes les plus associés au négatif.
 Le calcul n’utilise que la bibliothèque standard : le texte est mis en minuscules, les liens et les mentions sont retirés, puis découpé en mots ; les accents et les noms propres sont gardés.
-Les mots vides français et anglais sont dans `backend/app/core/stopwords.json`.
+Les mots vides français, anglais et arabes sont dans `backend/app/core/stopwords.json`.
 Un terme doit apparaître dans au moins 3 commentaires pour la première liste, et 5 pour la seconde.
 Une occurrence compte un commentaire qui contient le terme, une seule fois.
 La part de négatif divise les commentaires négatifs qui contiennent le terme par les commentaires sûrs qui le contiennent.
@@ -214,8 +217,8 @@ Aucun nom d’auteur n’est affiché, et un lien ouvre le commentaire sur YouTu
 
 ## Évaluation
 
-- Comparer une baseline (lexique et emojis) au modèle avec le Macro-F1, séparément en français et en anglais.
-- Comparer une baseline à mots-clés aux embeddings pour les thèmes, sur 100 commentaires annotés à deux.
+- Comparer une baseline (lexique et emojis) au modèle avec le Macro-F1, séparément en français, en anglais et en arabe.
+- Comparer une baseline à mots-clés aux embeddings pour les thèmes, sur 180 commentaires annotés à deux.
 - Évaluer aussi sur un corpus public dont la licence est vérifiée, car le texte YouTube ne se conserve pas au-delà de 30 jours.
 - Documenter le protocole, les séparations des données et l’analyse des erreurs (ironie, argot du football).
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from app.core import config
 from app.db.database import Comment, Session, init_db
 
-TAILLE = {"fr": 100, "en": 60}
+TAILLE = {"fr": 60, "en": 60, "ar": 60}
 GRAINE = 2026
 
 

@@ -1,4 +1,4 @@
-"""Détection simple de la langue : fr, en ou autre."""
+"""Détection simple de la langue : fr, en, ar ou autre."""
 
 import re
 
@@ -72,14 +72,19 @@ def is_arabizi(token: str) -> bool:
 
 
 def detect_language(text: str) -> str:
-    """Choisit fr, en ou autre avec des mots fréquents et un bonus d'accents.
+    """Choisit fr, en, ar ou autre avec des mots fréquents et un bonus d'accents.
 
-    L'écriture arabe et l'arabizi donnent toujours autre. Un texte sans mot connu,
-    comme « gg » ou des emojis, reste autre. Une égalité donne aussi autre.
+    Un texte dont la majorité des lettres est en écriture arabe donne « ar ».
+    L'arabizi (arabe en lettres latines) donne toujours autre. Un texte sans mot
+    connu, comme « gg » ou des emojis, reste autre. Une égalité donne aussi autre.
     """
     texte = text or ""
-    if ARABIC_RE.search(texte):
-        return "autre"
+    arabic = len(ARABIC_RE.findall(texte))
+    latin = len(ACCENT_RE.findall(texte.lower())) + len(
+        re.findall(r"[a-z]", texte.lower())
+    )
+    if arabic >= 2 and arabic > latin:
+        return "ar"
     if any(is_arabizi(token) for token in TOKEN_RE.findall(texte.lower())):
         return "autre"
     words = WORD_RE.findall(texte.lower())

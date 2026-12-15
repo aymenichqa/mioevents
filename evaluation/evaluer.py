@@ -10,7 +10,7 @@ Tant que deux personnes n'ont pas annoté toutes les lignes, le script affiche
 l'échantillon ne prouve rien.
 
 Pour la robustesse, `--corpus` lit un corpus public au format CSV avec les
-colonnes `texte`, `ton` (positif, neutre, negatif) et `langue` (fr, en). Les
+colonnes `texte`, `ton` (positif, neutre, negatif) et `langue` (fr, en, ar). Les
 noms `text`, `label` et `language` sont aussi acceptés. Le modèle et la
 baseline sont alors comparés langue par langue, sans accès à la base. Le script
 ne télécharge aucun corpus : il faut le fichier sur le disque.
@@ -31,7 +31,7 @@ import baseline  # noqa: E402
 from metriques import cohen_kappa, courbe_confiance, macro_f1  # noqa: E402
 
 TONS = ("positif", "neutre", "negatif")
-LANGUES = ("fr", "en")
+LANGUES = ("fr", "en", "ar")
 
 
 def lire(path: Path) -> list[dict]:

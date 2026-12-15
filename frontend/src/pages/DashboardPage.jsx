@@ -87,9 +87,9 @@ function Indicateur({ titre, valeur, unite, aide }) {
 
 const ENTONNOIR = [
   ["collectes", "Collectés", "Tous les commentaires importés de l'événement, avant tout filtre."],
-  ["hors_langue", "Hors langue", "Commentaires ni français ni anglais. Ils sont comptés ici, puis écartés de l'analyse."],
+  ["hors_langue", "Hors langue", "Commentaires ni français, ni anglais, ni arabes. Ils sont comptés ici, puis écartés de l'analyse."],
   ["repetitifs", "Répétitifs", "Texte normalisé présent au moins 5 fois dans une même vidéo. Ils ne reçoivent pas de ton."],
-  ["analyses", "Analysés", "Commentaires français ou anglais, non répétitifs, qui ont reçu un ton. Ce nombre comprend les incertains."],
+  ["analyses", "Analysés", "Commentaires français, anglais ou arabes, non répétitifs, qui ont reçu un ton. Ce nombre comprend les incertains."],
   ["surs", "Sûrs", "Analysés dont le score atteint le seuil de confiance. C'est la base du baromètre et des pourcentages."],
   ["incertains", "Incertains", "Analysés dont le score reste sous le seuil de confiance. Ils sont comptés à part."],
 ];
@@ -150,7 +150,7 @@ function Entonnoir({ perimetre }) {
       </div>
       {sansTon > 0 ? (
         <p className="aide">
-          {sansTon} commentaire(s) français ou anglais n'ont pas encore de ton :
+          {sansTon} commentaire(s) français, anglais ou arabe(s) n'ont pas encore de ton :
           analysés = sûrs + incertains + ces commentaires sans ton.
         </p>
       ) : null}
@@ -346,7 +346,7 @@ export default function DashboardPage({ apiKey, eventId }) {
         <Indicateur
           titre="Commentaires analysés"
           valeur={indicateurs.analyses}
-          aide="Commentaires français ou anglais, non répétitifs, qui ont reçu un ton. Ce nombre comprend les commentaires incertains. Le total de l'événement est plus grand."
+          aide="Commentaires français, anglais ou arabes, non répétitifs, qui ont reçu un ton. Ce nombre comprend les commentaires incertains. Le total de l'événement est plus grand."
         />
         <Indicateur
           titre="Incertains"
@@ -372,7 +372,7 @@ export default function DashboardPage({ apiKey, eventId }) {
         <Indicateur
           titre="Bruit écarté"
           valeur={indicateurs.bruit}
-          aide="Commentaires répétitifs, plus commentaires hors périmètre (autre langue que français ou anglais). Ils ne comptent pas dans les pourcentages."
+          aide="Commentaires répétitifs, plus commentaires hors périmètre (autre langue que français, anglais ou arabe). Ils ne comptent pas dans les pourcentages."
         />
       </section>
 
@@ -457,7 +457,7 @@ export default function DashboardPage({ apiKey, eventId }) {
           </button>
           <p className="bulle" id="aide-termes" role="tooltip">
             Mots et expressions de deux mots voisins, sur les commentaires analysés,
-            sûrs et non répétitifs. Les mots vides français et anglais sont retirés ; les
+            sûrs et non répétitifs. Les mots vides français, anglais et arabes sont retirés ; les
             accents et les noms propres sont gardés. Un terme n'apparaît qu'à partir de{" "}
             {termes.minimum} commentaires. « 4 sur 5 » veut dire : 4 des 5 commentaires
             qui contiennent le terme sont négatifs.
@@ -508,8 +508,8 @@ export default function DashboardPage({ apiKey, eventId }) {
             ?
           </button>
           <p className="bulle" id="aide-themes" role="tooltip">
-            Chaque commentaire est comparé à cinq descriptions écrites en français et en
-            anglais, avec le modèle {themes.modele} (licence {themes.licence}). Il prend
+            Chaque commentaire est comparé à cinq descriptions écrites en français, en
+            anglais et en arabe, avec le modèle {themes.modele} (licence {themes.licence}). Il prend
             le thème le plus proche, ou « autre » si la similarité reste sous{" "}
             {nombre(themes.seuil)}. Le ton par thème porte sur les commentaires sûrs.
           </p>

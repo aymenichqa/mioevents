@@ -4,7 +4,7 @@ from app.core import config
 from app.db.database import Comment, Session, init_db
 
 MODEL_NAME = config.SENTIMENT_MODEL
-LANGUES = ("fr", "en")
+LANGUES = ("fr", "en", "ar")
 
 LABELS = {
     "label_0": "negatif",
@@ -91,7 +91,7 @@ def label_comments(
     video_id: str | None = None,
     recompute: bool = False,
 ) -> dict:
-    """Étiquette les commentaires fr et en non répétitifs, par lots.
+    """Étiquette les commentaires fr, en et ar non répétitifs, par lots.
 
     Les commentaires hors périmètre perdent leur sentiment : ils restent non analysés.
     Par défaut seuls les commentaires sans sentiment sont traités ; ``recompute``

@@ -59,7 +59,7 @@ class VideoIn(BaseModel):
 
 
 SENTIMENTS = ("positif", "neutre", "negatif")
-LANGUES = ("fr", "en")
+LANGUES = ("fr", "en", "ar")
 
 
 def empty_counts() -> dict:

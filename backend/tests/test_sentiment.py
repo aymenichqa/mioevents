@@ -38,7 +38,7 @@ def test_analyze_batch_ignore_les_vides(monkeypatch):
 
 
 def test_label_comments_ecrit_en_base(monkeypatch):
-    """Le passage par lots remplit le sentiment des seuls commentaires fr et en."""
+    """Le passage par lots remplit le sentiment des seuls commentaires fr, en et ar."""
     monkeypatch.setattr(sentiment, "_classifier", FauxModele())
     with Session.begin() as session:
         session.merge(
@@ -63,6 +63,7 @@ def test_label_comments_ecrit_en_base(monkeypatch):
             ("sent-1", "Tout est mauvais", "en", False, None),
             ("sent-2", "Le match est bien", "autre", False, "positif"),
             ("sent-3", "Le match est bien", "fr", True, "positif"),
+            ("sent-4", "Le match est bien", "ar", False, None),
         ]
         for index, (comment_id, text, langue, repetitif, label) in enumerate(rows):
             session.merge(
@@ -78,10 +79,11 @@ def test_label_comments_ecrit_en_base(monkeypatch):
             )
     with Session.begin() as session:
         result = sentiment.label_comments(session, event_id="ev-sentiment")
-    assert result == {"commentaires_etiquetes": 2, "sentiment_vide": 2}
+    assert result == {"commentaires_etiquetes": 3, "sentiment_vide": 2}
     with Session() as session:
         labels = {row.id: row.sentiment for row in session.query(Comment).all()}
         assert labels["sent-0"] == "positif"
         assert labels["sent-1"] == "negatif"
         assert labels["sent-2"] is None
         assert labels["sent-3"] is None
+        assert labels["sent-4"] == "positif"

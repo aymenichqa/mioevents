@@ -9,7 +9,7 @@ STOPWORDS_PATH = Path(__file__).resolve().parents[1] / "core" / "stopwords.json"
 MOT_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 LIEN_RE = re.compile(r"https?://\S+")
 MENTION_RE = re.compile(r"@\w+")
-LANGUES = ("fr", "en")
+LANGUES = ("fr", "en", "ar")
 SENTIMENTS = ("positif", "neutre", "negatif")
 TERMES_AFFICHES = 15
 TERMES_NEGATIFS = 8
@@ -17,7 +17,7 @@ MINIMUM = 5
 
 
 def load_stopwords(path: Path = STOPWORDS_PATH) -> set[str]:
-    """Charge les mots vides français et anglais du fichier de configuration."""
+    """Charge les mots vides du fichier de configuration, toutes langues."""
     data = json.loads(path.read_text(encoding="utf-8"))
     return {mot.casefold() for mots in data.values() for mot in mots}
 
@@ -41,7 +41,7 @@ def terms_of(text: str, stopwords: set[str]) -> set[str]:
 
 
 def kept_rows(rows, seuil: float) -> list:
-    """Garde les commentaires analysés et sûrs : français ou anglais, non répétitifs."""
+    """Garde les commentaires analysés et sûrs : fr, en ou ar, non répétitifs."""
     kept = []
     for row in rows:
         if row.repetitif or row.langue not in LANGUES:
@@ -73,6 +73,7 @@ def top_terms(rows, seuil: float) -> dict:
             negatifs.update(terms)
 
     def ligne(terme: str) -> dict:
+        """Présente un terme avec son nombre de commentaires et de négatifs."""
         return {
             "terme": terme,
             "commentaires": commentaires[terme],

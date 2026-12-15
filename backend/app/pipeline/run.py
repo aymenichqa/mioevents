@@ -29,7 +29,7 @@ ETAPES = (
     "themes",
     "export",
 )
-LANGUES = ("fr", "en")
+LANGUES = ("fr", "en", "ar")
 
 
 def choisir_etapes(texte: str | None) -> list[str]:
@@ -166,10 +166,10 @@ def etape_repetition(session, event_id: str) -> dict:
 
 
 def etape_ton(session, event_id: str) -> dict:
-    """Étiquette le ton des commentaires fr et en qui n'ont pas encore de ton."""
+    """Étiquette le ton des commentaires fr, en et ar qui n'ont pas encore de ton."""
     result = sentiment.label_comments(session, event_id=event_id)
     return {
-        "lit": "commentaires fr et en non répétitifs",
+        "lit": "commentaires fr, en et ar non répétitifs",
         "ecrit": "sentiment et score",
         "lignes": f"{result['commentaires_etiquetes']} étiquetés, {result['sentiment_vide']} vidés",
     }

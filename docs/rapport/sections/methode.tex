@@ -19,7 +19,7 @@ Une seule commande enchaîne les étapes d'un événement :
     \texttt{silver} & bronze nettoyé & silver et table \texttt{comment} \\
     \texttt{langue} & textes silver et base & colonne \texttt{langue} \\
     \texttt{repetition} & commentaires & colonne \texttt{repetitif} \\
-    \texttt{ton} & commentaires fr et en & \texttt{sentiment}, \texttt{sentiment\_score} \\
+    \texttt{ton} & commentaires fr, en et ar & \texttt{sentiment}, \texttt{sentiment\_score} \\
     \texttt{incertitude} & tons et scores & comptage sous le seuil \\
     \texttt{themes} & commentaires analysés & colonne \texttt{theme} \\
     \texttt{export} & base de l'événement & fichier gold JSON \\
@@ -40,7 +40,7 @@ pas de doublon. Aucune étape ne supprime de ligne.
     \toprule
     Étape & Règle \\
     \midrule
-    Langue & français ou anglais seulement \\
+    Langue & français, anglais ou arabe seulement \\
     Répétition & texte normalisé présent au moins 5 fois dans une vidéo \\
     Ton & modèle de sentiment \\
     Confiance & score sous \texttt{SEUIL\_CONFIANCE} (0,55) : incertain \\
@@ -65,18 +65,21 @@ pas de doublon. Aucune étape ne supprime de ligne.
   \caption{Modèles utilisés. Les deux modèles tournent sur le processeur.}
 \end{table}
 
-La licence du modèle de sentiment n'est pas encore vérifiée : à contrôler sur sa
-page Hugging Face.
+La carte du modèle de sentiment ne déclare aucune licence : à valider avec
+l'encadrant avant la démo. Le modèle a été entraîné sur huit langues, dont
+l'arabe.
 
 \subsection{Thèmes}
 
 Cinq thèmes fermés : arbitrage, entraîneur, joueurs, tactique, diffusion. Chaque
-thème a une description en français et une en anglais. Un commentaire prend le
-thème le plus proche ; sous le seuil (0,30 par défaut), il reçoit « autre ».
+thème a une description en français, une en anglais et une en arabe. Un
+commentaire prend le thème le plus proche ; sous le seuil (0,30 par défaut), il
+reçoit « autre ».
 
-Le seuil vient des similarités mesurées sur les 239 commentaires sûrs :
-médiane 0,343, premier quartile 0,278. La part d'« autre » passe de 5,9 \% à
-0,20 à 52,3 \% à 0,35. Le seuil de 0,30 donne 35,1 \%.
+Le seuil vient des similarités mesurées sur les 239 commentaires sûrs de la
+démo, en français et en anglais : médiane 0,343, premier quartile 0,278. La part
+d'« autre » passe de 5,9 \% à 0,20 à 52,3 \% à 0,35. Le seuil de 0,30 donne
+35,1 \%. Il reste à revérifier sur les commentaires arabes.
 
 \subsection{Indicateurs}
 

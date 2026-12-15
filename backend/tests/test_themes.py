@@ -6,7 +6,7 @@ from app.db.database import Comment, Event, Session, Video
 from app.services import themes
 
 MOTS = (
-    (0, ("arbitr", "referee")),
+    (0, ("arbitr", "referee", "حكم")),
     (1, ("entra", "coach", "manager")),
     (2, ("joueur", "player")),
     (3, ("tactique", "tactic")),
@@ -43,7 +43,9 @@ def test_configuration_des_themes():
     ]
     assert 0 < data["seuil"] < 1
     cles, textes = themes.descriptions(data)
-    assert len(cles) == 5 and len(textes) == 10
+    assert len(cles) == 5 and len(textes) == 15
+    assert data["langues"] == ["fr", "en", "ar"]
+    assert all("ar" in data["themes"][cle] for cle in cles)
     assert data["licence"] == "Apache-2.0"
 
 
@@ -85,6 +87,7 @@ def test_assign_ecrit_le_theme(monkeypatch):
             ("th-5", "belle journée", "fr", False, "neutre"),
             ("th-6", "l'arbitre est nul", "fr", True, "negatif"),
             ("th-7", "l'arbitre est nul", "autre", False, None),
+            ("th-8", "الحكم ظلمنا اليوم", "ar", False, "negatif"),
         ]
         for index, (comment_id, texte, langue, repetitif, sentiment) in enumerate(rows):
             session.merge(
@@ -101,7 +104,7 @@ def test_assign_ecrit_le_theme(monkeypatch):
             )
     with Session.begin() as session:
         result = themes.assign(session, event_id="ev-themes")
-    assert result["commentaires_themes"] == 6
+    assert result["commentaires_themes"] == 7
     with Session() as session:
         trouves = {row.id: row.theme for row in session.query(Comment).all() if row.id.startswith("th-")}
     assert trouves["th-0"] == "arbitrage"
@@ -112,6 +115,7 @@ def test_assign_ecrit_le_theme(monkeypatch):
     assert trouves["th-5"] == "autre"
     assert trouves["th-6"] is None
     assert trouves["th-7"] is None
+    assert trouves["th-8"] == "arbitrage"
 
 
 def test_resume_avec_part_d_autre():

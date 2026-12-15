@@ -71,7 +71,8 @@ ses commentaires. `--vider` exige `--evenement`. La commande affiche le nom de l
 base ; sur une base dont le nom ne contient pas « test », `--vider` exige aussi
 `--autoriser-base-reelle`, après une sauvegarde. Sans fichier gold, la base se
 reconstruit sans sentiment. Les thèmes ne sont pas dans le gold : relancer
-`python -m app.services.themes`. La purge affiche aussi le nom de la base.
+`python -m app.services.themes`. La purge affiche le nom de la base et refuse une base réelle sans
+`--autoriser-base-reelle`, après une sauvegarde.
 
 ## Machine neuve
 
@@ -117,7 +118,8 @@ L'ordre compte : langue, puis spam, puis sentiment, puis thèmes, puis échantil
 traités.
 L'échantillon s'écrit dans `data/annotation/echantillon.csv`, hors Git.
 Il a six colonnes : `id`, `texte`, `annotateur_1`, `annotateur_2`, `ironie`, `doute`.
-Aucune prédiction du modèle n'y figure.
+Aucune prédiction du modèle n'y figure. Il prend jusqu'à 60 commentaires par
+langue : français, anglais et arabe.
 
 ## Réglages
 
@@ -161,7 +163,7 @@ Sans Docker, il faut donner la base :
     cd backend && DATABASE_URL='postgresql+psycopg://mio:<mot de passe>@127.0.0.1:5432/mio' ../.venv/Scripts/python ../evaluation/evaluer.py
 
 Le script affiche l'accord de Cohen, le Macro-F1 du modèle et celui de la baseline
-(lexique et emojis) pour le français et pour l'anglais, puis la courbe
+(lexique et emojis) pour le français, l'anglais et l'arabe, puis la courbe
 confiance / précision de 0,50 à 0,90.
 Tant que l'annotation est incomplète, il affiche « annotation incomplète » et
 s'arrête là.
@@ -187,12 +189,13 @@ Les tests n'appellent pas YouTube et ne téléchargent aucun modèle.
 
 ## État
 
-Fait : import, stockage, accès par clé, langue, spam, ton des commentaires,
-thèmes, termes fréquents, entités citées, statistiques, tableau de bord React,
-reconstruction de la base depuis le silver, script d'évaluation, build Docker en
-ligne et hors ligne.
-À faire : Laboratoire, alerte mesurée sur les vrais pics, annotation complète puis
-mesures d'évaluation.
+Fait : import, stockage, accès par clé, langue (français, anglais, arabe),
+spam, ton des commentaires, thèmes, termes fréquents, entités citées,
+statistiques, tableau de bord React, reconstruction de la base depuis le silver,
+script d'évaluation, build Docker en ligne et hors ligne.
+À faire : import de nouveaux événements pour équilibrer les trois langues,
+Laboratoire, alerte mesurée sur les vrais pics, annotation complète puis mesures
+d'évaluation.
 
 Les méthodes, les versions des modèles, le protocole et les limites sont dans
 `docs/methodologie.md`. Le périmètre est dans `docs/cadrage.md`.

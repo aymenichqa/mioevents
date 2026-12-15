@@ -19,7 +19,7 @@ def row(texte, sentiment="neutre", score=0.9, langue="fr", repetitif=False):
 def test_mots_vides_et_decoupage():
     """Les mots vides viennent du fichier de configuration et le découpage garde les accents."""
     stop = terms.load_stopwords()
-    assert {"les", "the"} <= stop
+    assert {"les", "the", "في"} <= stop
     assert terms.words_of("L'arbitre a été NUL, @marc http://x.co 3 fois") == [
         "l",
         "arbitre",

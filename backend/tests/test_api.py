@@ -122,7 +122,7 @@ def test_import_continue_et_sans_doublon(client, monkeypatch):
     assert second.status_code == 200
     comments = client.get(f"/videos/{ok_id}/comments", headers=HEADERS).json()
     assert len(comments) == 1
-    assert comments[0]["langue"] in {"fr", "en", "autre"}
+    assert comments[0]["langue"] in {"fr", "en", "ar", "autre"}
 
 
 def test_aucun_nom_auteur_apres_import(client, monkeypatch):
