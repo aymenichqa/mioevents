@@ -58,7 +58,7 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 | Événements et vidéos, import, datalake, sentiment, thèmes, tableau de bord, Laboratoire, alerte mesurée sur un vrai pic de l'événement | Sujets émergents (KMeans), vue multilingue, bouton « mauvais classement », comparaison CamemBERT sur le français | Darija, arabizi, autres réseaux, chat en direct, temps réel strict, découverte automatique de vidéos |
 
 La démonstration ne montre que les commentaires réels importés.
-Le générateur de commentaires synthétiques sert uniquement aux tests automatiques.
+Les tests automatiques utilisent leurs propres textes inventés, sans générateur séparé.
 
 Français et anglais seulement : les autres langues sont comptées à part, sans être analysées.
 
@@ -139,7 +139,7 @@ mioevents/
       core/       configuration
       db/         tables PostgreSQL
       services/   youtube, langue, sentiment, thèmes, alertes
-      pipeline/   bronze, silver, gold, planificateur
+      pipeline/   import, bronze, silver, export, purge
     tests/
   frontend/       React
   data/           bronze et silver, jamais dans Git
@@ -156,9 +156,9 @@ mioevents/
 | --- | --- | --- |
 | 1 | Dépôt, événements et vidéos, import YouTube, bronze, silver | Deux vidéos d’un même match sont importées et leurs fichiers apparaissent sans doublons |
 | 2 | Sentiment, thèmes, gold, API, Laboratoire | L’API renvoie les statistiques d’un événement et de chacune de ses vidéos |
-| 3 | Tableau de bord, alerte, planificateur, répétition | La démo tourne du début à la fin sur une machine propre |
+| 3 | Tableau de bord, alerte, répétition | La démo tourne du début à la fin sur une machine propre |
 
-Si le temps manque, on retire dans cet ordre : les bonus, puis le planificateur (remplacé par un bouton « actualiser »). Une fonction absente est annoncée comme « à venir ».
+Si le temps manque, on retire dans cet ordre : les bonus, puis l'alerte. Une fonction absente est annoncée comme « à venir ».
 
 Répartition proposée : l’un sur la pipeline et le NLP, l’autre sur l’API, React et la documentation. Les rôles restent à choisir.
 
