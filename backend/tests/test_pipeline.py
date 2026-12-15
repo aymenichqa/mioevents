@@ -2,9 +2,11 @@
 
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
+
 from app.core import config
 from app.db.database import Comment, Event, Session, Video, is_test_database
-from app.pipeline import bronze, purge, silver
+from app.pipeline import bronze, purge, run, silver
 from app.services.language import detect_language
 from app.services.text import clean_text
 
@@ -51,6 +53,47 @@ def test_silver_dedoublonne():
     path = silver.write_silver("ev-silver", "vid-silver", rows)
     silver.write_silver("ev-silver", "vid-silver", rows)
     assert len(silver.read_rows(path)) == 1
+
+
+def test_etapes_du_pipeline():
+    """Les étapes se lisent dans l'ordre du pipeline, et une étape inconnue est refusée."""
+    assert run.choisir_etapes(None) == list(run.ETAPES)
+    assert run.choisir_etapes("ton,import") == ["import", "ton"]
+    with pytest.raises(ValueError):
+        run.choisir_etapes("inconnue")
+
+
+def test_incertitude_compte_les_scores_sous_le_seuil():
+    """L'étape incertitude sépare les scores sûrs des scores sous le seuil."""
+    with Session.begin() as session:
+        session.merge(
+            Event(id="ev-run", nom="Run", competition="Run", date=date(2026, 12, 1))
+        )
+        session.merge(
+            Video(id="vid-run", event_id="ev-run", titre="Run", source_type="autre")
+        )
+    with Session.begin() as session:
+        for identifiant, score, langue in (
+            ("run-sur", 0.9, "fr"),
+            ("run-incertain", 0.4, "fr"),
+            ("run-autre", 0.9, "autre"),
+        ):
+            session.merge(
+                Comment(
+                    id=identifiant,
+                    video_id="vid-run",
+                    texte="Le match est bon",
+                    published_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+                    langue=langue,
+                    sentiment="positif",
+                    sentiment_score=score,
+                )
+            )
+    with Session.begin() as session:
+        result = run.etape_incertitude(session, "ev-run")
+    assert "2 analysés" in result["lignes"]
+    assert "1 sûrs" in result["lignes"]
+    assert "1 incertains" in result["lignes"]
 
 
 def test_purge_base_et_fichiers():
