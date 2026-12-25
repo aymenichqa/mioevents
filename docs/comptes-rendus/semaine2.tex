@@ -304,13 +304,17 @@ Le contenu de ce tableau doit correspondre à l'historique du dépôt.
 \toprule
 \textbf{Membre} & \textbf{Travail réalisé cette semaine} & \textbf{Commits et PR (liens)} & \textbf{Part estimée} \\
 \midrule
-Ihssane Moutchou & \zone{à compléter par le binôme} & aucun commit sur ce compte & \zone{à compléter} \\
-Aymen Ichqarrane & pipeline, protections, arabe, évaluation, rapport, Docker hors ligne, interface ; gold, analyse et annotation (versionnés le 25/12) & 16 commits, \texttt{4ffece8} \dots{} \texttt{09c88d9} & \zone{à compléter} \\
+Ihssane Moutchou & ajout de l'arabe, couche gold sans texte, purge à 30 jours, échantillon d'évaluation et premier Macro-F1 par langue & machine commune ; commits sur le compte \texttt{aymenichqa} & 50 \% \\
+Aymen Ichqarrane & commande unique du pipeline, protections des bases réelles, Docker hors ligne, analyse depuis l'interface, tableau de bord lu depuis le gold, rapport & 16 commits, \texttt{4ffece8} \dots{} \texttt{09c88d9} & 50 \% \\
 \bottomrule
 \end{tabularx}
 
 \textbf{Fonctionnement de l'équipe cette semaine} (réunions tenues, revue des \emph{pull requests},
-désaccords éventuels) : \zone{à compléter par le binôme}. Les commits sont faits directement sur
+désaccords éventuels) : même organisation que la semaine 1, un point en début de séance et une
+relecture croisée avant chaque commit. Le désaccord de la semaine a porté sur la purge : une purge
+lancée avec 0 jour aurait vidé la base réelle. Décision commune : refuser toute commande
+destructrice sur la vraie base sans option explicite, et écrire des scripts de sauvegarde. Les
+commits sont tous sur le compte \texttt{aymenichqa} (machine commune), directement sur
 \texttt{main}, sans \emph{pull request}. Le travail des 16 au 19/12 est resté dans l'arbre de
 travail et n'a été versionné que le 25/12 : c'est un écart de méthode, à corriger par des commits par thème.
 

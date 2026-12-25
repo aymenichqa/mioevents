@@ -8,8 +8,10 @@ Un compte rendu par semaine, au format LaTeX demandé par le module :
 | `semaine2.tex` | 14/12 au 20/12/2026 | commit `09c88d9`, puis travail versionné le 25/12 |
 | `semaine3.tex` | 21/12 au 24/12/2026 | commit `38195c4` du 25/12/2026 |
 
-Les textes en orange (`\zone{...}`) sont à compléter par le binôme : contribution
-d'Ihssane Moutchou, part estimée de chacun, fonctionnement de l'équipe.
+Le binôme travaille sur une machine commune : tous les commits sont sur le compte
+`aymenichqa`, et la section « Contribution de chaque membre » donne la répartition
+réelle du travail. La commande `\zone{...}` reste disponible pour marquer en orange
+un champ à compléter.
 
 ## Lire les PDF
 
