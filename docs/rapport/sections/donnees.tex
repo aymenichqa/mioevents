@@ -22,7 +22,7 @@ défaut). Seuls les agrégats restent.
     \midrule
     Bronze & réponses brutes de l'API & fichiers JSONL \\
     Silver & texte nettoyé, langue, sans doublon & fichiers Parquet \\
-    Gold & ton, thèmes, export & PostgreSQL et JSON \\
+    Gold & agrégats horaires, termes, noms, sans texte & Parquet par jour de collecte \\
     \bottomrule
   \end{tabular}
   \caption{Les trois couches du datalake local.}
@@ -30,8 +30,8 @@ défaut). Seuls les agrégats restent.
 
 \subsection{Chiffres observés}
 
-Le corpus contient 3 événements, 3 vidéos chacun (une francophone, une
-anglophone, une arabophone), soit 2 130 commentaires importés.
+Le corpus contient 4 événements et 10 vidéos, soit 2 257 commentaires importés
+(chiffres du gold au 24 décembre 2026).
 
 \begin{table}[h]
   \centering
@@ -39,11 +39,12 @@ anglophone, une arabophone), soit 2 130 commentaires importés.
     \toprule
     Événement & Importés & Répétitifs & fr & en & ar & Autre \\
     \midrule
-    Barcelone -- Manchester City & 475 & 77 & 279 & 40 & 0 & 79 \\
-    Real Madrid -- Arsenal & 792 & 14 & 256 & 267 & 73 & 182 \\
-    Real Madrid -- Osasuna & 863 & 29 & 270 & 148 & 225 & 191 \\
+    Barcelone -- Manchester City & 471 & 77 & 284 & 40 & 0 & 70 \\
+    Real Madrid -- Arsenal & 765 & 14 & 260 & 277 & 73 & 141 \\
+    Real Madrid -- Osasuna & 826 & 29 & 276 & 148 & 225 & 148 \\
+    Real Madrid -- Real Ávila & 195 & 14 & 28 & 88 & 4 & 61 \\
     \midrule
-    Total & 2 130 & 120 & 805 & 455 & 298 & 452 \\
+    Total & 2 257 & 134 & 848 & 553 & 302 & 420 \\
     \bottomrule
   \end{tabular}
   \caption{Commentaires importés par événement. Les colonnes fr, en, ar et Autre
@@ -51,9 +52,9 @@ anglophone, une arabophone), soit 2 130 commentaires importés.
   périmètre et les textes sans langue détectée.}
 \end{table}
 
-Après filtres : 1 558 commentaires analysés, dont 1 184 sûrs et 374 incertains
-(voir le détail par langue dans la section Résultats). Le premier match ne
-contient pas de commentaire arabe ; l'arabe vient des deux autres.
+Après filtres : 1 703 commentaires analysés, dont 1 302 sûrs et 401 incertains.
+Le premier match ne contient pas de commentaire arabe ; l'arabe vient surtout du
+match contre Osasuna.
 
 Ces chiffres décrivent le corpus. Ils ne sont pas une mesure de qualité du
 modèle.

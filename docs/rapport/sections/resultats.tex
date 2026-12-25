@@ -12,33 +12,39 @@ elles attendent l'annotation.
     \toprule
     Langue & Analysés & Sûrs & Incertains & Positif & Neutre & Négatif & Thème « autre » \\
     \midrule
-    français & 805 & 609 & 196 & 321 & 33 & 255 & 33,7 \% \\
-    anglais & 455 & 355 & 100 & 153 & 39 & 163 & 30,4 \% \\
-    arabe & 298 & 220 & 78 & 135 & 36 & 49 & 34,1 \% \\
+    français & 848 & 644 & 204 & 339 & 37 & 268 & 32,9 \% \\
+    anglais & 553 & 434 & 119 & 198 & 47 & 189 & 32,5 \% \\
+    arabe & 302 & 224 & 78 & 139 & 36 & 49 & 33,5 \% \\
     \bottomrule
   \end{tabular}
   \caption{Commentaires analysés par langue. Les tons et la part de « autre »
-  portent sur les commentaires sûrs.}
+  portent sur les commentaires sûrs. Chiffres du gold, quatre matchs, 24/12/2026.}
 \end{table}
 
-Le corpus est déséquilibré en volume (805 français contre 298 arabes), mais
+Le corpus est déséquilibré en volume (848 français contre 302 arabes), mais
 chaque langue a assez de commentaires pour le tirage de 60 lignes de
 l'échantillon. Le thème le plus fréquent est « joueurs » dans les trois langues.
 
 \subsection{Mesures d'évaluation}
 
+Les mesures portent sur l'échantillon v1 : 180 commentaires, 60 par langue.
+L'annotation est automatique, à l'aveugle, arbitrée sur les désaccords ; le
+ton de référence est \texttt{ton\_final}. Le contrôle humain de 20 lignes
+reste à faire, donc ces chiffres sont provisoires.
+
 \begin{table}[h]
   \centering
-  \begin{tabular}{llll}
+  \begin{tabular}{lrrrr}
     \toprule
-    Langue & Lignes & Macro-F1 modèle & Macro-F1 baseline \\
+    Langue & Lignes & Macro-F1 modèle & Macro-F1 baseline & Kappa entre annotateurs \\
     \midrule
-    français & à compléter & à compléter & à compléter \\
-    anglais & à compléter & à compléter & à compléter \\
-    arabe & à compléter & à compléter & à compléter \\
+    français & 60 & 0,471 & 0,415 & 0,673 \\
+    anglais & 60 & 0,762 & 0,350 & 0,892 \\
+    arabe & 60 & 0,508 & 0,279 & 0,786 \\
     \bottomrule
   \end{tabular}
-  \caption{Macro-F1 sur l'échantillon annoté. À compléter quand l'annotation est terminée.}
+  \caption{Macro-F1 sur l'échantillon v1, référence \texttt{ton\_final}. Le
+  modèle fait mieux que la baseline dans les trois langues.}
 \end{table}
 
 \begin{table}[h]
@@ -47,17 +53,19 @@ l'échantillon. Le thème le plus fréquent est « joueurs » dans les trois lan
     \toprule
     Mesure & Valeur & Commentaire \\
     \midrule
-    Accord de Cohen & à compléter & sur l'échantillon complet \\
-    Précision au seuil 0,55 & à compléter & courbe confiance / précision \\
-    Couverture au seuil 0,55 & à compléter & part des commentaires gardés \\
+    Accord brut entre annotateurs & 155 / 180 (86,1 \%) & 25 désaccords arbitrés \\
+    Accord de Cohen global & 0,792 & entre les deux premiers annotateurs \\
+    Précision au seuil 0,55 & 0,662 & 133 commentaires gardés \\
+    Couverture au seuil 0,55 & 73,9 \% & sur les 180 lignes de l'échantillon \\
     \bottomrule
   \end{tabular}
-  \caption{Mesures complémentaires. À compléter.}
+  \caption{Mesures complémentaires sur l'échantillon v1. La courbe complète de
+  0,50 à 0,90 est dans \texttt{docs/evaluation/resultats\_v1.md}.}
 \end{table}
 
 \subsection{Erreurs typiques}
 
-À compléter après l'annotation : vingt erreurs, classées par cause (ironie,
+À compléter après le contrôle humain : vingt erreurs, classées par cause (ironie,
 argot du football, négation, texte trop court).
 
 \subsection{Exploration des sujets}

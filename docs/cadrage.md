@@ -45,7 +45,8 @@ comment  id, video_id, texte, date, langue, sentiment, thème
 | --- | --- | --- |
 | Quoi | De quoi parle-t-on ? | Thèmes connus (arbitrage, entraîneur, joueurs, tactique, diffusion, autre) par similarité avec sentence-transformers multilingue |
 | Comment | Avec quel ressenti ? | Ton des commentaires, par un modèle XLM-R multilingue |
-| Quand | Qu’est-ce qui s’aggrave ? | Alerte quand un thème négatif dépasse son niveau habituel |
+| Quand | Qu’est-ce qui s’aggrave ? | Moment le plus négatif du match, alerte au-delà de 40 % de négatif sur au moins 20 commentaires sûrs, expliquée par le thème, les mots, les noms et la vidéo |
+| Sur la durée | Qui monte, qui chute ? | Vue Saison : ton de chaque match et réputation de chaque joueur d'un match à l'autre |
 
 - **Laboratoire** : on tape un commentaire et on voit chaque étape (langue, sentiment, similarité avec chaque thème). C’est la partie la plus pédagogique de la démo.
 - **Phrase de synthèse** : « L’arbitrage concentre 38 % du négatif, en hausse depuis 20 minutes », construite par des règles à partir des chiffres.
@@ -80,8 +81,8 @@ Le modèle mesure le ton du texte, pas l’avis envers un club.
 **Seuil de confiance.** Un commentaire dont le score du modèle est sous `SEUIL_CONFIANCE` est **incertain**.
 Il est compté à part : il ne donne aucun point au baromètre, à la part de négatif, au graphique ni aux termes.
 La valeur par défaut est 0,55, réglable dans l’environnement.
-Elle vient des données réelles : sur 318 commentaires analysés, le premier quartile des scores est à 0,547.
-À 0,55, 25 % des commentaires passent en incertain ; à 0,60, 29 %.
+Elle vient des données réelles : sur les 1 558 commentaires analysés au moment du choix (trois matchs), le premier quartile des scores est à 0,555.
+À 0,55, 24 % des commentaires passent en incertain ; à 0,60, 30 %.
 
 **Termes.** Un terme est un mot ou une expression de deux mots voisins.
 Il n'est affiché qu'à partir de 5 commentaires sûrs, avec son nombre de commentaires et son nombre de commentaires négatifs : « 4 sur 5 ».
@@ -94,7 +95,7 @@ Le panneau est **indicatif, pour un seul match** : il dépend du dictionnaire, p
 
 **Thèmes.** Cinq thèmes fermés : arbitrage, entraîneur, joueurs, tactique, diffusion.
 Chaque thème a une description en français, une en anglais et une en arabe dans `backend/app/core/themes.json`, avec le seuil.
-Le seuil de 0,30 a été mesuré sur les commentaires français et anglais : il reste à revérifier sur les commentaires arabes.
+Le seuil de 0,30 a été mesuré sur les commentaires français et anglais, puis vérifié sur le corpus complet : la part d'« autre » est 33,7 % en français, 30,4 % en anglais et 34,1 % en arabe.
 Un commentaire prend le thème le plus proche ; sous le seuil, il tombe dans « autre ».
 L'interface donne le nombre de commentaires et le ton par thème, la part d'« autre » et dix exemples tirés au hasard.
 
@@ -102,7 +103,7 @@ L'interface donne le nombre de commentaires et le ton par thème, la part d'« a
 
 ## Limites
 
-- Un seul match par événement. Rien n’agrège plusieurs matchs.
+- Un seul match par événement ; la vue Saison compare les matchs entre eux, sans prétendre à une tendance sur quatre matchs.
 - 300 commentaires au maximum par vidéo, c’est-à-dire trois pages de 100.
 - Les réponses aux commentaires ne sont pas importées.
 - Le modèle mesure le ton du texte, pas l’avis envers un club : « l’arbitre est nul » est négatif, mais le modèle ne sait pas quel club est visé.
@@ -111,13 +112,13 @@ L'interface donne le nombre de commentaires et le ton par thème, la part d'« a
 
 ## Pipeline et datalake
 
-Un processus relit les vidéos suivies à intervalle régulier et ne traite que les nouveaux commentaires. C’est un petit datalake local : ni Kafka ni Spark.
+Le bouton « Importer et analyser » relit les vidéos d'un match et ne traite que les nouveaux commentaires. C’est un petit datalake local : ni Kafka ni Spark.
 
 | Étape | Contenu | Stockage |
 | --- | --- | --- |
 | Bronze | Réponses de l’API, sans identité des auteurs | Fichiers JSONL dans data/bronze/événement/vidéo/date |
 | Silver | Textes nettoyés, dédoublonnés par identifiant, langue détectée | Fichiers Parquet dans data/silver |
-| Gold | Sentiment, thème, agrégats par période et par source, alertes | PostgreSQL et export JSON dans data/gold |
+| Gold | Agrégats par heure, vidéo, langue, thème et classe ; termes, noms cités, moments ; aucun texte | Fichiers Parquet dans data/gold/match/collecte=jour, gardés après la purge |
 
 ## Stack
 
@@ -141,11 +142,13 @@ mioevents/
       api/        routes (événements, vidéos, statistiques, laboratoire)
       core/       configuration
       db/         tables PostgreSQL
-      services/   youtube, langue, sentiment, thèmes, alertes
-      pipeline/   import, bronze, silver, export, purge
+      services/   youtube, langue, sentiment, thèmes, termes, entités, laboratoire
+      pipeline/   import, bronze, silver, gold, analyse, purge, reconstruction
+      modele/     annotation humaine, mesures, entraînement
     tests/
   frontend/       React
-  data/           bronze et silver, jamais dans Git
+  data/           bronze, silver et gold, jamais dans Git
+  models/         modèles entraînés (fiches suivies, poids hors Git)
   evaluation/     baseline, Macro-F1, erreurs
   docs/           cadrage, schémas C4, rapport LaTeX
   docker-compose.yml
@@ -198,7 +201,7 @@ L’interface affiche « dernière actualisation : il y a X min », jamais « te
 **Ce dont parlent les supporters.** Les 15 mots ou couples de mots voisins les plus fréquents, puis les termes les plus associés au négatif.
 Le calcul n’utilise que la bibliothèque standard : le texte est mis en minuscules, les liens et les mentions sont retirés, puis découpé en mots ; les accents et les noms propres sont gardés.
 Les mots vides français, anglais et arabes sont dans `backend/app/core/stopwords.json`.
-Un terme doit apparaître dans au moins 3 commentaires pour la première liste, et 5 pour la seconde.
+Un terme doit apparaître dans au moins 5 commentaires sûrs pour figurer dans l'une ou l'autre liste.
 Une occurrence compte un commentaire qui contient le terme, une seule fois.
 La part de négatif divise les commentaires négatifs qui contiennent le terme par les commentaires sûrs qui le contiennent.
 La base est celle du baromètre : analysés, sûrs, non répétitifs.
@@ -208,19 +211,21 @@ Aucun nom d’auteur n’est affiché, et un lien ouvre le commentaire sur YouTu
 
 ## Scénario de démonstration
 
-1. Ouvrir la liste des événements et le match déjà importé.
-2. Lancer l’import d’une vidéo et montrer les fichiers bronze et silver.
-3. Ouvrir le tableau de bord : indicateurs, évolution, comparaison des vidéos.
+1. Ouvrir la liste des événements : chaque match affiche ses commentaires et ceux qui restent à analyser.
+2. Ajouter une vidéo, cliquer « Importer et analyser » et suivre la progression ; montrer les fichiers bronze, silver et gold.
+3. Ouvrir le tableau de bord : indicateurs, évolution, moment le plus négatif expliqué, comparaison des vidéos.
 4. Ouvrir les cinq commentaires négatifs les plus sûrs sur YouTube.
-5. Taper un commentaire dans le Laboratoire.
-6. Montrer une erreur du modèle et l’expliquer.
+5. Ouvrir la vue Saison : tendance d'un match à l'autre et réputation des joueurs.
+6. Taper dans le Laboratoire « Quelle perf de malade, il a tout cassé », phrase écrite par le binôme : le modèle la lit négative à 97 %. Expliquer l'erreur (argot du football) et montrer la page Annoter, qui sert à la corriger.
 
 ## Évaluation
 
-- Comparer une baseline (lexique et emojis) au modèle avec le Macro-F1, séparément en français, en anglais et en arabe.
-- Comparer une baseline à mots-clés aux embeddings pour les thèmes, sur 180 commentaires annotés à deux.
-- Évaluer aussi sur un corpus public dont la licence est vérifiée, car le texte YouTube ne se conserve pas au-delà de 30 jours.
+- Comparer une baseline (lexique et emojis) au modèle avec le Macro-F1, séparément en français, en anglais et en arabe. **Fait sur l'échantillon v1** : 0,471 contre 0,415 en français, 0,762 contre 0,350 en anglais, 0,508 contre 0,279 en arabe (voir `docs/evaluation/resultats_v1.md`).
+- Comparer une baseline à mots-clés aux embeddings pour les thèmes, sur les 180 commentaires de l'échantillon.
+- Évaluer aussi sur un corpus public dont la licence est vérifiée, car le texte YouTube ne se conserve pas au-delà de 30 jours. **À faire.**
 - Documenter le protocole, les séparations des données et l’analyse des erreurs (ironie, argot du football).
+
+**État de l'annotation.** Le jeu de test v1 (180 commentaires, 60 par langue) a été annoté automatiquement par deux modèles de langue à l'aveugle, puis les 25 désaccords ont été arbitrés de la même façon (accord brut 86,1 %, kappa 0,792) : ce ne sont pas des annotations humaines, et le rapport le dit. Le jeu d'entraînement, lui, est annoté par le binôme sur la page Annoter : un commentaire est retenu quand les deux annotateurs donnent le même ton. Le modèle entraîné n'est accepté que s'il fait moins de fautes graves sur le jeu de test v1, qui n'est jamais proposé à l'annotation.
 
 ## Risques et parades
 

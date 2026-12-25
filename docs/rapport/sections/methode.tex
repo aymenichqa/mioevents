@@ -22,7 +22,7 @@ Une seule commande enchaîne les étapes d'un événement :
     \texttt{ton} & commentaires fr, en et ar & \texttt{sentiment}, \texttt{sentiment\_score} \\
     \texttt{incertitude} & tons et scores & comptage sous le seuil \\
     \texttt{themes} & commentaires analysés & colonne \texttt{theme} \\
-    \texttt{export} & base de l'événement & fichier gold JSON \\
+    \texttt{gold} & base de l'événement & Parquet par jour de collecte, sans texte \\
     \bottomrule
   \end{tabular}
   \caption{Les étapes du pipeline.}
@@ -79,7 +79,7 @@ reçoit « autre ».
 Le seuil vient des similarités mesurées sur les 239 commentaires sûrs de la
 démo, en français et en anglais : médiane 0,343, premier quartile 0,278. La part
 d'« autre » passe de 5,9 \% à 0,20 à 52,3 \% à 0,35. Le seuil de 0,30 donne
-35,1 \% sur la démo. Vérifié sur les 1 184 commentaires sûrs du corpus complet,
+35,1 \% sur la démo. Vérifié sur les 1 184 commentaires sûrs du corpus de trois matchs,
 il donne 33,7 \% en français, 30,4 \% en anglais et 34,1 \% en arabe : le seuil
 convient aux trois langues.
 
@@ -90,3 +90,25 @@ $-100$ à $+100$, sur les commentaires sûrs. La part de négatif divise les
 négatifs par les sûrs. Les incertains, les répétitifs et les autres langues sont
 exclus. Le tableau de bord affiche aussi l'évolution par tranche d'une heure,
 les termes fréquents, les entités citées et le ton par thème.
+
+\subsection{Moment le plus négatif}
+
+Le gold compte les commentaires par heure, et garde pour chaque heure les termes
+et les noms cités dans des commentaires négatifs, sans aucun texte. Une tranche
+n'est jugée qu'à partir de 20 commentaires sûrs. La tranche retenue est celle où
+la part de négatif est la plus forte ; l'alerte s'affiche au-delà de 40 \%.
+L'explication donne le thème qui concentre le négatif (hors « autre »), les
+termes et les noms cités dans au moins deux commentaires négatifs, et la vidéo la
+plus touchée. Sur le corpus, trois matchs sur quatre ont une tranche en alerte
+(45,0 \%, 52,4 \% et 82,6 \% de négatif).
+
+\subsection{Vue Saison et Laboratoire}
+
+La vue Saison lit le gold de chaque match : baromètre, part de négatif, thème
+qui fâche, et pour chaque nom cité dans au moins 3 commentaires sûrs, ses
+négatifs sur ses citations, match par match. Elle reste complète après la purge.
+
+Le Laboratoire fait passer un texte tapé à la main par les mêmes étapes que le
+pipeline : nettoyage, langue, trois scores de ton, similarité avec chaque thème,
+termes comptés. Rien n'est écrit. Il sert à montrer une erreur du modèle en
+direct, avec une phrase écrite par le binôme.

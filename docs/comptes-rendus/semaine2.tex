@@ -1,0 +1,372 @@
+%  !TEX program = pdflatex
+% ======================================================================
+%  PFA : compte rendu d'avancement, fin de la semaine 2 (livrable L2)
+%  Module : Développement et déploiement d'applications intelligentes
+%
+%  Document rempli pour l'état réel du projet Mioevents au 20/12/2026,
+%  rédigé le 24/12/2026 à partir de l'historique Git (commit 09c88d9) et de l'arbre de travail.
+%  Compiler avec pdflatex (deux passes) puis déposer le PDF sous
+%  docs/comptes-rendus/semaine2.pdf
+% ======================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{french.ldf}{%
+  \usepackage[french]{babel}\frenchsetup{StandardLists=true}}{}
+\usepackage[margin=2.2cm,headheight=15pt]{geometry}
+\usepackage{xcolor}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{amssymb}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+%  Informations de l'équipe
+% ---------------------------------------------------------------------
+\newcommand{\NomCourt}{Mioevents}
+\newcommand{\NumProjet}{« hors catalogue »}
+\newcommand{\IntituleProjet}{Plateforme de Social Listening et d'analyse de sentiments pour les événements de football}
+\newcommand{\Depot}{https://github.com/aymenichqa/mioevents}
+\newcommand{\CommitRef}{commit \texttt{09c88d9} du 15/12/2026, 25 commits, 89 fichiers suivis ; travail des 16 au 19/12 versionné le 25/12/2026}
+\newcommand{\DateEtat}{20/12/2026}
+\newcommand{\DateRemise}{24/12/2026}
+\newcommand{\Coordinateur}{Aymen Ichqarrane}
+
+% Les consignes sont masquées pour la remise finale
+\newif\ifconsignes
+\consignesfalse
+
+% ---------------------------------------------------------------------
+%  Mise en forme
+% ---------------------------------------------------------------------
+\definecolor{encre}{HTML}{12343B}
+\definecolor{accent}{HTML}{0F766E}
+\definecolor{fond}{HTML}{EAF3F2}
+\definecolor{aremplir}{HTML}{B45309}
+
+\newcommand{\zone}[1]{\textcolor{aremplir}{\itshape #1}}
+\newcommand{\case}{$\square$}
+\newcommand{\coche}{$\boxtimes$}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.35}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{nosep,leftmargin=1.4em}
+
+\titleformat{\section}{\large\bfseries\color{encre}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{encre} PFA, compte rendu d'avancement, semaine 2}
+\fancyhead[R]{\small\color{encre}\NomCourt}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{consigne}{colback=fond,colframe=fond,boxrule=0pt,arc=2mm,
+  left=3mm,right=3mm,top=2mm,bottom=2mm,fontupper=\small}
+
+\hypersetup{pdftitle={PFA, compte rendu d'avancement, semaine 2},pdfauthor={\NomCourt}}
+
+
+% ======================================================================
+\begin{document}
+
+\begin{center}
+  {\small\color{accent}\bfseries Développement et déploiement d'applications intelligentes}\\[4pt]
+  {\LARGE\bfseries\color{encre} Compte rendu d'avancement du PFA}\\[4pt]
+  {\large\color{encre} Fin de la semaine 2 : livrable L2, « MVP mesuré »}
+\end{center}
+
+\ifconsignes
+\begin{consigne}
+\textbf{Consignes (à masquer avant la remise avec \texttt{\textbackslash consignesfalse}).}
+Ce compte rendu justifie l'avancement du projet à la fin de la semaine 2.
+\end{consigne}
+\fi
+
+% ---------------------------------------------------------------------
+\section{Identification}
+
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}L@{}}
+\toprule
+Projet & \NumProjet{} : \IntituleProjet \\
+Nom court & \NomCourt \\
+Dépôt GitHub & \url{\Depot} \\
+Version de référence du livrable & \CommitRef \\
+Période couverte & du 14/12/2026 au \DateEtat \\
+Coordinateur & \Coordinateur \\
+Date de remise & \DateRemise{} (compte rendu rédigé après coup, à partir du dépôt) \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{tabularx}{\linewidth}{@{}LP{4.2cm}P{4.2cm}@{}}
+\toprule
+\textbf{Membre (nom et prénom)} & \textbf{Compte GitHub} & \textbf{Rôle principal} \\
+\midrule
+Ihssane Moutchou & Ihssanemoutchou & Données, normalisation, NLP (lots A et C) \\
+Aymen Ichqarrane & aymenichqa & Backend, API, intégration, démonstration (lots B et C) \\
+\bottomrule
+\end{tabularx}
+
+Binôme de deux membres.
+
+% ---------------------------------------------------------------------
+\section{Synthèse de l'avancement}
+
+\textbf{État global à la fin de la semaine 2 :}\\
+\mbox{\coche~conforme au planning ; Laboratoire et alerte toujours reportés}
+
+\textbf{En cinq lignes au plus :} le corpus passe à quatre matchs réels et à l'arabe ; le premier
+score est mesuré sur 180 commentaires (Macro-F1 0,471 en français, 0,762 en anglais, 0,508 en
+arabe, toujours au-dessus de la baseline). Le datalake est refait pour respecter la règle YouTube
+des 30 jours : le gold devient des agrégats Parquet sans aucun texte, qui survivent à la purge.
+L'analyse se lance depuis l'interface, et une page d'annotation à l'aveugle prépare l'ajustement
+du modèle. Risque principal : le modèle se trompe de sens sur 20 \% des commentaires français.
+
+% ---------------------------------------------------------------------
+\needspace{7cm}
+\section{Rappel du périmètre validé}
+
+\textbf{Scénario principal} (une entrée, un résultat visible) : on crée l'événement d'un match, on
+ajoute ses vidéos, on clique « Importer et analyser » ; une barre de progression suit l'import,
+les répétitions, le ton, les thèmes et l'écriture du gold, puis le tableau de bord du match s'ouvre.
+
+\textbf{Scénario dégradé} (abstention, demande de précision ou passage à un humain) : un
+commentaire hors français, anglais et arabe est « hors périmètre » ; un texte répété au moins 5
+fois est « répétitif » ; un ton sous 0,55 de confiance est « incertain » et sort du baromètre. Les
+commandes qui suppriment des données (purge, reconstruction, suppression d'un événement) refusent
+une base réelle sans l'option \texttt{--autoriser-base-reelle}, donnée par une personne après une
+sauvegarde.
+
+\begin{tabularx}{\linewidth}{@{}P{0.7cm}LP{2.6cm}P{2.3cm}P{3.6cm}@{}}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Fonctionnalité du MVP} & \textbf{Responsable} & \textbf{État} & \textbf{Preuve} \\
+\midrule
+1 & Événements, vidéos, import et analyse depuis l'interface & Aymen Ichqarrane & fait & \texttt{pipeline/analyse.py}, \texttt{EventsPage.jsx} \\
+2 & Datalake bronze, silver, gold sans texte, purge à 30 jours & Ihssane Moutchou & fait & \texttt{pipeline/gold.py}, \texttt{pipeline/purge.py}, \texttt{test\_gold.py} \\
+3 & Langue (dont l'arabe), répétitions, ton, thèmes, termes, entités & Ihssane Moutchou & fait & \texttt{backend/app/services/} \\
+4 & Tableau de bord lu depuis le gold & Aymen Ichqarrane & fait & \texttt{GET /events/\{id\}/dashboard} \\
+5 & Évaluation et annotation à l'aveugle & Ihssane Moutchou & fait (v1), partiel (humaine) & \texttt{evaluation/evaluer.py}, page Annoter \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Le périmètre a-t-il changé depuis la fiche de cadrage ?}\\
+\mbox{\coche~oui : l'arabe en écriture arabe est analysé ; l'arabizi reste hors périmètre}
+
+% ---------------------------------------------------------------------
+\section{Contenu du livrable L2}
+
+Cochez l'état de chaque élément et donnez la preuve. Un élément « partiel » précise ce qui manque.
+
+\begin{tabularx}{\linewidth}{@{}LP{0.9cm}P{1.4cm}P{1.3cm}P{4.2cm}@{}}
+\toprule
+\textbf{Élément attendu} & \textbf{Fait} & \textbf{Partiel} & \textbf{Non fait} & \textbf{Preuve (lien, commande, capture)} \\
+\midrule
+Scénario principal complet, sans simulation sur le chemin principal & \coche & \case & \case & 4 matchs réels ; générateur synthétique retiré (\texttt{21ddacc}) \\
+Au moins deux outils réels appelés par l'agent & \case & \coche & \case & pas d'agent conversationnel : la chaîne appelle l'API YouTube, le modèle de ton et le modèle de thèmes \\
+Garde-fous actifs : abstention ou escalade, action sensible simulée ou validée par un humain & \coche & \case & \case & classes incertain et hors périmètre ; refus sur base réelle ; garde-fou du modèle \\
+API FastAPI : \texttt{/health} et un \emph{endpoint} métier & \coche & \case & \case & \texttt{/health}, \texttt{/events/\{id\}/dashboard} \\
+Tests \texttt{pytest} qui passent & \coche & \case & \case & 42 / 42 au commit ; 82 / 82 au 19/12 \\
+CI verte sur la branche principale & \case & \case & \coche & aucun workflow à ce stade \\
+\texttt{Dockerfile} qui se construit & \coche & \case & \case & build en ligne et hors ligne (\texttt{8e8befe}) \\
+Jeu de test porté à 20 cas & \coche & \case & \case & 180 cas, 60 par langue, annotés automatiquement \\
+Premier score mesuré sur le jeu de test & \coche & \case & \case & \texttt{docs/evaluation/resultats\_v1.md} \\
+Trois échecs analysés & \coche & \case & \case & Voir section \ref{sec:echecs} \\
+\bottomrule
+\end{tabularx}
+
+Ce qui manque, en une phrase : l'intégration continue, le Laboratoire, l'alerte, et une
+annotation humaine du jeu d'entraînement.
+
+% ---------------------------------------------------------------------
+\section{Démonstration reproductible}
+
+\textbf{Commandes pour reproduire la démonstration} à partir d'un clone du dépôt :
+
+\begin{tcolorbox}[colback=white,colframe=encre!40,boxrule=0.4pt,arc=1mm,
+  left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small\ttfamily]
+git clone \Depot\\
+cd mioevents \&\& cp .env.example .env \ \ \# remplir les trois variables\\
+docker compose up -d --build\\
+docker compose exec backend python -m app.pipeline.run --evenement <id>\\
+cd backend \&\& pip install -r requirements.txt \&\& pytest
+\end{tcolorbox}
+
+Évaluation du modèle sur le jeu de test (pile Docker allumée, sous Windows avec Git Bash) :
+
+\begin{tcolorbox}[colback=white,colframe=encre!40,boxrule=0.4pt,arc=1mm,
+  left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small\ttfamily]
+MSYS\_NO\_PATHCONV=1 docker compose run --rm -v "\$(pwd -W)/evaluation:/app/evaluation:ro"
+backend python /app/evaluation/evaluer.py
+\end{tcolorbox}
+
+\needspace{3.5cm}
+\textbf{Un exemple réel} tiré du jeu de test :
+
+\begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
+\toprule
+Entrée & les 60 commentaires anglais du jeu de test (aucun texte n'est recopié ici : règle des 30 jours) \\
+Résultat obtenu & Macro-F1 0,762 contre 0,350 pour la baseline ; 5 \% de fautes graves \\
+Outils appelés & détection de langue $\to$ modèle de ton XLM-R $\to$ comparaison à \texttt{ton\_final} \\
+Durée de la réponse & non mesurée cette semaine \\
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\section{Résultats mesurés}\label{sec:resultats}
+
+Reprenez les critères de réussite de la fiche de cadrage (rubrique F). Les valeurs sont mesurées,
+pas estimées.
+
+\begin{tabularx}{\linewidth}{@{}LP{2.2cm}P{2.6cm}P{4.4cm}@{}}
+\toprule
+\textbf{Indicateur} & \textbf{Cible} & \textbf{Valeur mesurée} & \textbf{Méthode de mesure} \\
+\midrule
+Macro-F1 modèle, français & $>$ baseline (0,415) & \textbf{0,471} & \texttt{evaluer.py}, 60 cas, 16/12 \\
+Macro-F1 modèle, anglais & $>$ baseline (0,350) & \textbf{0,762} & même script, 60 cas \\
+Macro-F1 modèle, arabe & $>$ baseline (0,279) & \textbf{0,508} & même script, 60 cas \\
+Fautes graves (positif lu négatif, ou l'inverse) & le moins possible & \textbf{11,7 \%} (fr 20 \%, en 5 \%, ar 10 \%) & \texttt{evaluer.py}, 180 cas \\
+Accord entre les deux annotateurs & mesuré & \textbf{0,792} (86,1 \% d'accord brut) & kappa de Cohen, 180 cas \\
+Précision au seuil 0,55 & justifier le seuil & \textbf{0,662}, couverture 73,9 \% & courbe confiance / précision \\
+Tests automatisés & tous verts & \textbf{42 / 42} ; 82 / 82 au 19/12 & \texttt{pytest}, relancé le 24/12 au commit \texttt{09c88d9} \\
+Chiffres identiques après purge totale & 0 écart & \textbf{vérifié} & copie complète de la base et des données, 4 tableaux de bord comparés \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Jeu de test :} 180 cas exécutés (60 français, 60 anglais, 60 arabes), annotés
+automatiquement par deux modèles de langue à l'aveugle et arbitrés sur les 25 désaccords : ce ne
+sont pas des annotations humaines. Un contrôle humain de 20 lignes est préparé.
+\textbf{Cas réussis :} le ton prédit égale \texttt{ton\_final} sur 66,2 \% des 133 cas gardés au
+seuil 0,55.
+
+% ---------------------------------------------------------------------
+\section{Analyse de trois échecs}\label{sec:echecs}
+
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}P{2.4cm}P{2.4cm}LP{2.6cm}@{}}
+\toprule
+\textbf{Cas (entrée)} & \textbf{Attendu} & \textbf{Obtenu} & \textbf{Cause probable} & \textbf{Correction prévue} \\
+\midrule
+Commentaires français du jeu de test & Macro-F1 proche de l'anglais & 0,471 ; 20 \% de fautes graves & argot du football et ironie (23 lignes ironiques sur 180), lus au premier degré & annotation humaine et ajustement du modèle, accepté seulement s'il réduit les fautes graves \\
+Purge simulée avec 0 jour & tous les textes purgés & rien n'est purgé & \texttt{days or PURGE\_DAYS} transforme 0 en 30 & test \texttt{0 jour n'est pas 30} ; corrigé \\
+Import dont le gold est refusé & bronze, silver et base cohérents & transaction annulée, fichiers déjà écrits & le gold était écrit dans la même transaction que l'import & gold écrit dans une session séparée, après validation ; corrigé \\
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\section{Prévu, réalisé, écarts}\label{sec:ecarts}
+
+\begin{tabularx}{\linewidth}{@{}LLL@{}}
+\toprule
+\textbf{Prévu pour la semaine 2} & \textbf{Réalisé} & \textbf{Écart et cause} \\
+\midrule
+Deux autres matchs, dont des commentaires arabes & trois matchs ajoutés (15/12 et 18/12) & aucun \\
+Arabe dans le périmètre & fait (\texttt{3be57af}), arabizi corrigé le 19/12 & aucun \\
+Échantillon de 180 commentaires annoté & fait le 16/12, annotation automatique & pas d'annotateur humain disponible à temps \\
+Premier Macro-F1 par langue & fait le 16/12 & aucun \\
+Commande unique et protections des bases & fait (\texttt{6f359c6}, \texttt{3bf98bb}, \texttt{d8a8c27}) & aucun \\
+Rapport LaTeX et cadrage cohérent & fait (\texttt{56ff09e}, \texttt{21ddacc}) & aucun \\
+Gold conforme à la règle des 30 jours & fait le 19/12, non prévu au départ & ajouté : l'ancien gold (export JSON) ne gardait pas les chiffres après la purge \\
+Analyse et annotation depuis l'interface & faites le 19/12, non prévues au départ & ajoutées pour l'ajustement du modèle \\
+Laboratoire et alerte & non faits & reportés en semaine 3 \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Difficultés rencontrées et parades :}
+
+\begin{tabularx}{\linewidth}{@{}LP{2.4cm}L@{}}
+\toprule
+\textbf{Difficulté ou risque} & \textbf{Gravité} & \textbf{Parade appliquée ou prévue} \\
+\midrule
+Textes YouTube supprimés au bout de 30 jours & haute & gold d'agrégats sans texte, partitions figées après la purge \\
+Annotations perdues avec les textes & haute & entraîner avant la purge du premier match (08/01/2027) \\
+Fautes graves en français & haute & garde-fou : un modèle n'est accepté que s'il en fait moins \\
+Commandes destructrices sur la vraie base & moyenne & refus sans \texttt{--autoriser-base-reelle}, scripts de sauvegarde \\
+Build sans réseau le jour de la démo & faible & roues Python téléchargées et vérifiées par empreinte \\
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\section{Contribution de chaque membre}
+
+Le contenu de ce tableau doit correspondre à l'historique du dépôt.
+
+\begin{tabularx}{\linewidth}{@{}P{3cm}LP{3.4cm}P{1.8cm}@{}}
+\toprule
+\textbf{Membre} & \textbf{Travail réalisé cette semaine} & \textbf{Commits et PR (liens)} & \textbf{Part estimée} \\
+\midrule
+Ihssane Moutchou & \zone{à compléter par le binôme} & aucun commit sur ce compte & \zone{à compléter} \\
+Aymen Ichqarrane & pipeline, protections, arabe, évaluation, rapport, Docker hors ligne, interface ; gold, analyse et annotation (versionnés le 25/12) & 16 commits, \texttt{4ffece8} \dots{} \texttt{09c88d9} & \zone{à compléter} \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Fonctionnement de l'équipe cette semaine} (réunions tenues, revue des \emph{pull requests},
+désaccords éventuels) : \zone{à compléter par le binôme}. Les commits sont faits directement sur
+\texttt{main}, sans \emph{pull request}. Le travail des 16 au 19/12 est resté dans l'arbre de
+travail et n'a été versionné que le 25/12 : c'est un écart de méthode, à corriger par des commits par thème.
+
+% ---------------------------------------------------------------------
+\section{Plan de la semaine 3}\label{sec:plan}
+
+Rappel : la semaine 3 sert à mesurer, corriger, documenter et préparer la soutenance, pas à ajouter
+des fonctionnalités. Le code est gelé 48 heures avant la soutenance.
+
+\begin{tabularx}{\linewidth}{@{}LP{2.6cm}P{2.2cm}L@{}}
+\toprule
+\textbf{Tâche} & \textbf{Responsable} & \textbf{Échéance} & \textbf{Critère de « terminé »} \\
+\midrule
+Laboratoire (texte tapé, chaque étape visible) & A. Ichqarrane & 24/12/2026 & \texttt{POST /lab} et page testés \\
+Moment le plus négatif expliqué et alerte & A. Ichqarrane & 24/12/2026 & règle 40 \% sur 20 sûrs, depuis le gold \\
+Intégration continue & A. Ichqarrane & 24/12/2026 & workflow vert sur \texttt{main} \\
+Audit, nettoyage et documentation & binôme & 24/12/2026 & README, cadrage et méthodologie sans contradiction \\
+Annotation humaine du jeu d'entraînement & binôme & 07/01/2027 & 300 commentaires retenus \\
+Contrôle humain de 20 lignes du jeu de test & I. Moutchou & 28/12/2026 & accord et kappa publiés \\
+\bottomrule
+\end{tabularx}
+
+Les responsables sont ceux des rôles du binôme (section 1).
+
+\textbf{Modification de périmètre demandée :} aucune.
+
+\textbf{Question ou demande à l'enseignant :} le jeu de test v1 est annoté automatiquement, et le
+jeu d'entraînement le sera à la main par le binôme : cette répartition vous convient-elle, avec un
+contrôle humain de 20 lignes du jeu de test ?
+
+% ---------------------------------------------------------------------
+\section{Déclaration de l'équipe}
+
+Nous certifions que ce compte rendu décrit l'état réel du projet à la date indiquée et que la
+répartition du travail indiquée est exacte.
+
+\begin{tabularx}{\linewidth}{@{}LP{3cm}P{5cm}@{}}
+\toprule
+\textbf{Membre} & \textbf{Date} & \textbf{Signature} \\
+\midrule
+Ihssane Moutchou & \DateRemise & \\[10pt]
+Aymen Ichqarrane & \DateRemise & \\[10pt]
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\appendix
+\section*{Annexes (hors limite de pages)}
+
+Insérez ici, avec une légende pour chacune : la sortie de \texttt{evaluer.py}, une capture du
+tableau de bord d'un match, la page Annoter.
+
+% Exemple d'insertion d'une capture (ajoutez \usepackage{graphicx} dans le préambule) :
+% \begin{center}
+%   \includegraphics[width=0.9\linewidth]{figures/evaluation-v1.png}\\
+%   {\small Figure A1 : sortie du script d'évaluation sur le jeu de test v1.}
+% \end{center}
+
+\end{document}

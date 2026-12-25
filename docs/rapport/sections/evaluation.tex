@@ -5,26 +5,58 @@
 L'échantillon est tiré au hasard, avec la graine 2026 : 60 commentaires
 français, 60 anglais et 60 arabes, analysés et non répétitifs. Le fichier
 \texttt{data/annotation/echantillon.csv} ne contient aucune prédiction du
-modèle, ni ton, ni score : deux personnes annotent sans être influencées.
+modèle, ni ton, ni score : les annotateurs travaillent sans être influencés.
+
+\textbf{Le jeu de test n'a pas été annoté par des personnes.} Deux modèles de
+langue génératifs ont annoté le même échantillon à l'aveugle, sur les mêmes lots
+de 36 lignes : le premier remplit \texttt{annotateur\_1}, le second
+\texttt{annotateur\_2}. Un troisième passage arbitre ensuite seulement les lignes
+en désaccord. Le ton de référence \texttt{ton\_final} est le ton majoritaire des
+trois ; en cas d'égalité, il vaut \texttt{neutre} avec \texttt{doute} =
+\texttt{oui}. \texttt{ironie} et \texttt{doute} valent \texttt{oui} si l'un des
+deux premiers annotateurs a mis \texttt{oui}. Le jeu d'entraînement, lui, est
+annoté par le binôme (section \ref{sec:annotation-humaine}).
 
 Colonnes : \texttt{id}, \texttt{texte}, \texttt{annotateur\_1},
-\texttt{annotateur\_2}, \texttt{ironie}, \texttt{doute}. Les deux annotateurs
-utilisent les trois tons du modèle : positif, neutre, négatif.
+\texttt{annotateur\_2}, \texttt{ton\_final}, \texttt{ironie}, \texttt{doute}.
+Les annotateurs utilisent les trois tons du modèle : positif, neutre, négatif.
 
-\subsection{Mesures prévues}
+\textbf{Contrôle humain.} Pour vérifier ces annotations, une personne du binôme
+annote 20 lignes tirées au hasard (7 françaises, 7 anglaises, 6 arabes), sans
+voir les tons des annotateurs automatiques. On compare ensuite son ton avec \texttt{ton\_final}.
+Ce contrôle reste à faire au moment de la rédaction.
+
+\subsection{Annotation humaine du jeu d'entraînement}\label{sec:annotation-humaine}
+
+La page Annoter de l'interface propose des commentaires réels, français,
+anglais ou arabes, non répétitifs, en dehors des 180 commentaires du jeu de
+test. Le ton du modèle n'est jamais affiché. Chaque membre du binôme choisit son
+numéro d'annotateur et donne le ton, avec les drapeaux ironie et doute. Un
+commentaire est retenu pour l'entraînement quand les deux annotateurs donnent le
+même ton ; le bilan affiche l'accord et le kappa de Cohen entre les deux
+personnes.
+
+Le modèle ajusté sur ces commentaires n'est accepté que s'il fait moins de
+fautes graves (positif lu négatif, ou l'inverse) sur le jeu de test, sans baisse
+du Macro-F1 ni hausse des fautes graves dans une langue. Il faut au moins 300
+commentaires retenus.
+
+\subsection{Mesures}
 
 \begin{itemize}
   \item Macro-F1 du modèle et de la baseline, séparément pour le français,
-        l'anglais et l'arabe.
-  \item Accord de Cohen entre les deux annotateurs, sur le même échantillon.
+        l'anglais et l'arabe, avec \texttt{ton\_final} comme référence.
+  \item Accord de Cohen entre les deux premiers annotateurs, sur le même
+        échantillon.
   \item Courbe confiance / précision, seuils de 0,50 à 0,90 par pas de 0,05,
         avec le nombre de commentaires gardés et leur couverture.
+  \item Taux de fautes graves (positif lu négatif, ou l'inverse), global et par langue.
   \item Analyse des 20 erreurs typiques.
 \end{itemize}
 
-Le seuil par défaut, 0,55, vient du premier quartile des scores réels : 0,547
-sur 318 commentaires. À 0,55, 25 \% des commentaires passent en incertain ; à
-0,60, 29 \%.
+Le seuil par défaut, 0,55, vient du premier quartile des scores réels : 0,555
+sur 1 558 commentaires analysés. À 0,55, 24 \% des commentaires passent en
+incertain ; à 0,60, 30 \%.
 
 \subsection{Robustesse hors YouTube}
 
@@ -39,6 +71,7 @@ binôme avant tout téléchargement. Aucun résultat n'est avancé ici.
 
 \subsection{État}
 
-L'annotation est en cours. Tant que deux personnes n'ont pas annoté toutes les
-lignes, le script affiche « annotation incomplète » et ne donne aucune mesure.
-Un Macro-F1 partiel ne prouve rien.
+L'échantillon v1 est annoté et arbitré. Tant que les deux annotateurs n'ont pas
+rempli toutes les lignes, le script affiche « annotation incomplète » et ne
+donne aucune mesure. Les résultats sont dans la section Résultats. Ils restent
+provisoires tant que le contrôle humain de 20 lignes n'est pas fait.

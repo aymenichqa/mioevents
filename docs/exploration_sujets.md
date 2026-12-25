@@ -2,6 +2,8 @@
 
 Groupes de commentaires voisins par le sens, calculés sur les commentaires analysés et non répétitifs d'un événement. Aucun nom d'auteur n'est utilisé.
 
+Ce document garde les chiffres d'une exploration lancée sur le premier match (318 commentaires analysés à ce moment-là). Le corpus a grandi depuis : 1 703 commentaires analysés sur quatre matchs, voir `docs/methodologie.md`. Seule la lecture des groupes reste valable.
+
 - Événement : `champions-league-2026-12-08-barcelone-manchester-city`
 - Commentaires encodés : 318
 - Modèle d'encodage : `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (licence Apache-2.0)
