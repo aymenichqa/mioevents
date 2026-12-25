@@ -1,8 +1,15 @@
 import { useState } from "react";
 
 import { getJson } from "./api.js";
+import embleme from "./assets/embleme-mioevents-96.webp";
+import emblemeDouble from "./assets/embleme-mioevents-192.webp";
+import logoPetit from "./assets/logo-mioevents-420.webp";
+import logoGrand from "./assets/logo-mioevents-843.webp";
+import AnnotationPage from "./pages/AnnotationPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import EventsPage from "./pages/EventsPage.jsx";
+import LaboratoirePage from "./pages/LaboratoirePage.jsx";
+import SaisonPage from "./pages/SaisonPage.jsx";
 
 function KeyScreen({ onEnter }) {
   const [value, setValue] = useState("");
@@ -25,7 +32,16 @@ function KeyScreen({ onEnter }) {
 
   return (
     <main className="key-screen">
-      <h1>Mioevents</h1>
+      <h1 className="logo-accueil">
+        <img
+          src={logoGrand}
+          srcSet={`${logoPetit} 420w, ${logoGrand} 843w`}
+          sizes="(max-width: 40rem) 16rem, 21rem"
+          width="843"
+          height="643"
+          alt="Mioevents"
+        />
+      </h1>
       <p className="lede">
         Le pouls des supporters, commentaire par commentaire. Saisis la clé d'accès
         pour ouvrir l'interface.
@@ -70,14 +86,50 @@ export default function App() {
           className="lien-titre"
           onClick={() => setView({ name: "events" })}
         >
-          Mioevents
+          <img
+            src={embleme}
+            srcSet={`${embleme} 1x, ${emblemeDouble} 2x`}
+            alt=""
+            width="96"
+            height="96"
+          />
+          <span>Mioevents</span>
         </button>
         <div className="entete-actions">
-          {view.name === "dashboard" ? (
-            <button type="button" className="discret" onClick={() => setView({ name: "events" })}>
-              ← Événements
+          <nav className="navigation" aria-label="Pages">
+            <button
+              type="button"
+              className="discret"
+              aria-current={["events", "dashboard"].includes(view.name) ? "page" : undefined}
+              onClick={() => setView({ name: "events" })}
+            >
+              Événements
             </button>
-          ) : null}
+            <button
+              type="button"
+              className="discret"
+              aria-current={view.name === "saison" ? "page" : undefined}
+              onClick={() => setView({ name: "saison" })}
+            >
+              Saison
+            </button>
+            <button
+              type="button"
+              className="discret"
+              aria-current={view.name === "laboratoire" ? "page" : undefined}
+              onClick={() => setView({ name: "laboratoire" })}
+            >
+              Laboratoire
+            </button>
+            <button
+              type="button"
+              className="discret"
+              aria-current={view.name === "annotation" ? "page" : undefined}
+              onClick={() => setView({ name: "annotation" })}
+            >
+              Annoter
+            </button>
+          </nav>
           <button type="button" className="discret" onClick={() => setApiKey("")}>
             Changer de clé
           </button>
@@ -85,9 +137,13 @@ export default function App() {
       </header>
       {view.name === "events" ? (
         <EventsPage apiKey={apiKey} onOpen={(id) => setView({ name: "dashboard", id })} />
-      ) : (
-        <DashboardPage apiKey={apiKey} eventId={view.id} />
-      )}
+      ) : null}
+      {view.name === "dashboard" ? <DashboardPage apiKey={apiKey} eventId={view.id} /> : null}
+      {view.name === "saison" ? (
+        <SaisonPage apiKey={apiKey} onOpen={(id) => setView({ name: "dashboard", id })} />
+      ) : null}
+      {view.name === "laboratoire" ? <LaboratoirePage apiKey={apiKey} /> : null}
+      {view.name === "annotation" ? <AnnotationPage apiKey={apiKey} /> : null}
     </div>
   );
 }

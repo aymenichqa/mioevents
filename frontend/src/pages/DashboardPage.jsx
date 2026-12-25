@@ -62,6 +62,97 @@ function heureLongue(iso, fuseau) {
   return `${jour} ${heureCourte(iso, fuseau)}`;
 }
 
+function nomFuseau(fuseau) {
+  return fuseau === "Europe/Paris" ? "heure de Paris" : `fuseau ${fuseau}`;
+}
+
+const NOMS_THEMES = {
+  arbitrage: "l'arbitrage",
+  entraineur: "l'entraîneur",
+  joueurs: "les joueurs",
+  tactique: "la tactique",
+  diffusion: "la diffusion",
+};
+
+function PicNegatif({ pic, fuseau }) {
+  if (!pic) return null;
+  const { regle, tranche } = pic;
+  if (!tranche) {
+    return (
+      <section className="card pic" aria-labelledby="titre-pic">
+        <h2 id="titre-pic">Moment le plus négatif</h2>
+        <p className="vide">
+          Aucune tranche n'a {regle.minimum} commentaires sûrs : le volume est trop faible
+          pour juger un pic.
+        </p>
+      </section>
+    );
+  }
+  const fin = new Date(new Date(tranche.debut).getTime() + tranche.minutes * 60000);
+  const mots = tranche.termes.map((terme) => terme.nom);
+  return (
+    <section
+      className={`card pic${tranche.alerte ? " alerte" : ""}`}
+      aria-labelledby="titre-pic"
+    >
+      <h2 id="titre-pic">
+        {tranche.alerte ? "Alerte : le négatif monte" : "Moment le plus négatif"}
+      </h2>
+      <p className="phrase">
+        Le {heureLongue(tranche.debut, fuseau).split(" ")[0]}, de{" "}
+        {heureCourte(tranche.debut, fuseau)} à {heureCourte(fin.toISOString(), fuseau)} (
+        {nomFuseau(fuseau)}), <strong>{nombre(tranche.part_negatif)} %</strong> des{" "}
+        {tranche.surs} commentaires sûrs sont négatifs
+        {tranche.theme
+          ? `. Sujet principal : ${NOMS_THEMES[tranche.theme.nom] || tranche.theme.nom} (${
+              tranche.theme.negatifs
+            } négatifs sur ${tranche.theme.sur})`
+          : ""}
+        .
+      </p>
+      <dl className="pic-details">
+        {mots.length ? (
+          <div>
+            <dt>Mots du négatif</dt>
+            <dd>
+              {tranche.termes.map((terme) => (
+                <span key={terme.nom} className="pastille">
+                  {terme.nom} <small>{terme.negatifs}</small>
+                </span>
+              ))}
+            </dd>
+          </div>
+        ) : null}
+        {tranche.noms.length ? (
+          <div>
+            <dt>Noms visés</dt>
+            <dd>
+              {tranche.noms.map((nom) => (
+                <span key={nom.nom} className="pastille">
+                  {nom.nom} <small>{nom.negatifs} sur {nom.commentaires}</small>
+                </span>
+              ))}
+            </dd>
+          </div>
+        ) : null}
+        {tranche.video ? (
+          <div>
+            <dt>Vidéo la plus touchée</dt>
+            <dd>
+              {tranche.video.titre} ({tranche.video.negatifs} négatifs)
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+      <p className="aide">
+        Règle : alerte au-delà de {nombre(regle.part)} % de négatif sur au moins{" "}
+        {regle.minimum} commentaires sûrs dans la tranche. Calculé depuis le gold : reste
+        disponible après la purge des textes.
+      </p>
+    </section>
+  );
+}
+
 function part(compte, total) {
   if (!total) return "0 %";
   return `${Math.round((100 * compte) / total)} %`;
@@ -312,6 +403,9 @@ export default function DashboardPage({ apiKey, eventId }) {
   const fuseau = donnees.fuseau || FUSEAU_DEFAUT;
   const seuil = Math.round((donnees.seuil_confiance ?? 0.55) * 100);
   const vide = perimetre.total === 0;
+  const conservation = donnees.conservation;
+  const textesPurges = !vide && conservation && conservation.textes_en_base === 0;
+  const modele = donnees.calcul ? donnees.calcul.modele_ton.split("/").pop() : null;
   const tranches = evolution.map((item) => ({
     etiquette: heureLongue(item.debut, fuseau),
     positif: item.sentiment.positif,
@@ -337,6 +431,13 @@ export default function DashboardPage({ apiKey, eventId }) {
         </div>
         <div className="bandeau-droite">
           <p className="actualise">Dernière actualisation : {depuis(donnees.actualise_le)}</p>
+          {modele && (
+            <p className="actualise">
+              Modèle {modele} · seuil {seuil} %
+              {conservation.figees > 0 &&
+                ` · ${conservation.figees} jour(s) de collecte conservés en chiffres seuls`}
+            </p>
+          )}
           <button type="button" onClick={charger}>
             Actualiser
           </button>
@@ -391,7 +492,8 @@ export default function DashboardPage({ apiKey, eventId }) {
         </h2>
         <p className="aide">
           Une tranche d'une heure : les commentaires du match s'étalent sur une journée,
-          et chaque tranche garde au moins quelques commentaires. Heures de Paris.
+          et chaque tranche garde au moins quelques commentaires. Heures affichées en{" "}
+          {nomFuseau(fuseau)}.
         </p>
         {tranches.length === 0 ? (
           <p className="vide">Pas encore de tranche à afficher.</p>
@@ -440,17 +542,20 @@ export default function DashboardPage({ apiKey, eventId }) {
             </ResponsiveContainer>
             <figcaption className="aide">
               {tranches.length} tranches, de {tranches[0].etiquette} à{" "}
-              {tranches[tranches.length - 1].etiquette} (heure de Paris). Le premier
+              {tranches[tranches.length - 1].etiquette} ({nomFuseau(fuseau)}). Le premier
               commentaire arrive le{" "}
               {donnees.premier_commentaire
                 ? heureLongue(donnees.premier_commentaire, fuseau)
                 : "date inconnue"}
-              . Le point le plus haut pour le négatif est{" "}
-              {tranches.reduce((a, b) => (b.negatif > a.negatif ? b : a)).etiquette}.
+              . La tranche qui compte le plus de négatifs est{" "}
+              {tranches.reduce((a, b) => (b.negatif > a.negatif ? b : a)).etiquette} ; celle où
+              leur part est la plus forte est expliquée plus bas.
             </figcaption>
           </figure>
         )}
       </section>
+
+      <PicNegatif pic={donnees.pic} fuseau={fuseau} />
 
       <section className="card" aria-labelledby="titre-termes">
         <div className="titre-aide">
@@ -589,11 +694,19 @@ export default function DashboardPage({ apiKey, eventId }) {
               <thead>
                 <tr>
                   <th scope="col">Vidéo</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Chaîne</th>
-                  <th scope="col">Analysés</th>
+                  <th scope="col" className="large">
+                    Type
+                  </th>
+                  <th scope="col" className="large">
+                    Chaîne
+                  </th>
+                  <th scope="col" className="large">
+                    Analysés
+                  </th>
                   <th scope="col">Sûrs</th>
-                  <th scope="col">Incertains</th>
+                  <th scope="col" className="large">
+                    Incertains
+                  </th>
                   <th scope="col">Positif</th>
                   <th scope="col">Neutre</th>
                   <th scope="col">Négatif</th>
@@ -602,12 +715,19 @@ export default function DashboardPage({ apiKey, eventId }) {
               <tbody>
                 {videos.map((video) => (
                   <tr key={video.video_id}>
-                    <td>{video.titre || video.video_id}</td>
-                    <td>{TYPES[video.source_type] || video.source_type}</td>
-                    <td>{video.chaine || "non renseignée"}</td>
-                    <td>{video.analyses}</td>
+                    <td>
+                      {video.titre || video.video_id}
+                      <span className="sous etroit">
+                        {TYPES[video.source_type] || video.source_type} ·{" "}
+                        {video.chaine || "chaîne non renseignée"} · {video.analyses} analysés,{" "}
+                        {video.incertains} incertains
+                      </span>
+                    </td>
+                    <td className="large">{TYPES[video.source_type] || video.source_type}</td>
+                    <td className="large">{video.chaine || "non renseignée"}</td>
+                    <td className="large">{video.analyses}</td>
                     <td>{video.surs}</td>
-                    <td>{video.incertains}</td>
+                    <td className="large">{video.incertains}</td>
                     <td>{part(video.sentiment.positif, video.surs)}</td>
                     <td>{part(video.sentiment.neutre, video.surs)}</td>
                     <td>{part(video.sentiment.negatif, video.surs)}</td>
@@ -661,7 +781,11 @@ export default function DashboardPage({ apiKey, eventId }) {
           proposés. Ce n'est pas un ordre d'urgence. Aucun nom d'auteur n'est affiché.
         </p>
         {priorite.length === 0 ? (
-          <p className="vide">Aucun commentaire négatif sûr pour cet événement.</p>
+          <p className="vide">
+            {textesPurges
+              ? `Les textes ont été supprimés après ${conservation.jours} jours. Les chiffres restent.`
+              : "Aucun commentaire négatif sûr pour cet événement."}
+          </p>
         ) : (
           <ol className="priorite">
             {priorite.map((commentaire) => (

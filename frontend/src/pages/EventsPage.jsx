@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getJson, postJson } from "../api.js";
 
@@ -12,14 +12,42 @@ const TYPES = [
 
 const AUJOURDHUI = new Date().toISOString().slice(0, 10);
 
+const STATUTS = {
+  indisponible: "commentaires désactivés",
+  erreur: "erreur de lecture",
+  quota: "non lue, quota YouTube épuisé pour aujourd'hui",
+};
+
+const ETAPES = {
+  repetition: "Repérage des répétitions",
+  ton: "Analyse du ton",
+  themes: "Classement par thème",
+  gold: "Écriture des résultats",
+};
+
+function messageAnalyse(etat) {
+  if (etat.etat === "en_cours") {
+    const nom = ETAPES[etat.etape] ?? "Préparation";
+    return etat.total ? `${nom} : ${etat.faits} sur ${etat.total} commentaires…` : `${nom}…`;
+  }
+  if (etat.etat === "termine") {
+    const r = etat.resultats || {};
+    return `Analyse terminée : ${r.ton ?? 0} commentaires analysés, ${r.themes ?? 0} classés par thème.`;
+  }
+  return "";
+}
+
 function messageImport(reponse) {
   const lignes = reponse.videos.map((video) => {
     if (video.statut === "importee") {
       return `${video.video_id} : ${video.commentaires} commentaires`;
     }
-    return `${video.video_id} : ${video.statut}`;
+    return `${video.video_id} : ${STATUTS[video.statut] ?? video.statut}`;
   });
-  return lignes.length ? lignes.join(" · ") : "Aucune vidéo à importer.";
+  if (!lignes.length) {
+    return "Aucune vidéo à importer.";
+  }
+  return lignes.join(" · ");
 }
 
 export default function EventsPage({ apiKey, onOpen }) {
@@ -29,6 +57,10 @@ export default function EventsPage({ apiKey, onOpen }) {
   const [choix, setChoix] = useState(null);
   const [retour, setRetour] = useState("");
   const [occupe, setOccupe] = useState(false);
+  const [analyse, setAnalyse] = useState(null);
+  const minuterie = useRef(null);
+
+  useEffect(() => () => clearTimeout(minuterie.current), []);
 
   const charger = useCallback(async () => {
     setEtat("chargement");
@@ -93,18 +125,57 @@ export default function EventsPage({ apiKey, onOpen }) {
     }
   }
 
+  const suivre = useCallback(
+    async (eventId) => {
+      try {
+        const etat = await getJson(`/events/${eventId}/analyse`, apiKey);
+        setAnalyse(etat);
+        if (etat.etat === "en_cours") {
+          minuterie.current = setTimeout(() => suivre(eventId), 1500);
+          return;
+        }
+        if (etat.etat === "erreur") {
+          setErreur(`L'analyse a échoué : ${etat.message}`);
+        }
+        setOccupe(false);
+        await charger();
+      } catch (failure) {
+        setErreur(failure.message);
+        setOccupe(false);
+      }
+    },
+    [apiKey, charger]
+  );
+
+  async function analyser(eventId) {
+    setOccupe(true);
+    setErreur("");
+    try {
+      setAnalyse(await postJson(`/events/${eventId}/analyse`, apiKey));
+      suivre(eventId);
+    } catch (failure) {
+      setErreur(failure.message);
+      setOccupe(false);
+    }
+  }
+
   async function importer() {
     setOccupe(true);
     setRetour("");
     setErreur("");
+    setAnalyse(null);
     try {
-      setRetour(messageImport(await postJson(`/events/${choix}/import`, apiKey)));
+      const reponse = await postJson(`/events/${choix}/import`, apiKey);
+      setRetour(messageImport(reponse));
       await charger();
+      if (reponse.a_analyser > 0) {
+        await analyser(choix);
+        return;
+      }
     } catch (failure) {
       setErreur(failure.message);
-    } finally {
-      setOccupe(false);
     }
+    setOccupe(false);
   }
 
   const courant = evenements.find((item) => item.id === choix) || null;
@@ -148,9 +219,15 @@ export default function EventsPage({ apiKey, onOpen }) {
           <thead>
             <tr>
               <th scope="col">Match</th>
-              <th scope="col">Compétition</th>
-              <th scope="col">Date</th>
+              <th scope="col" className="large">
+                Compétition
+              </th>
+              <th scope="col" className="large">
+                Date
+              </th>
               <th scope="col">Vidéos</th>
+              <th scope="col">Commentaires</th>
+              <th scope="col">À analyser</th>
               <th scope="col">Action</th>
             </tr>
           </thead>
@@ -161,10 +238,15 @@ export default function EventsPage({ apiKey, onOpen }) {
                   <button type="button" className="lien" onClick={() => setChoix(item.id)}>
                     {item.nom}
                   </button>
+                  <span className="sous etroit">
+                    {item.competition} · {item.date}
+                  </span>
                 </td>
-                <td>{item.competition}</td>
-                <td>{item.date}</td>
+                <td className="large">{item.competition}</td>
+                <td className="large">{item.date}</td>
                 <td>{item.videos}</td>
+                <td>{item.commentaires ?? 0}</td>
+                <td>{item.a_analyser ? <strong>{item.a_analyser}</strong> : "—"}</td>
                 <td>
                   <button type="button" onClick={() => onOpen(item.id)}>
                     Tableau de bord
@@ -206,9 +288,38 @@ export default function EventsPage({ apiKey, onOpen }) {
             L'import lit les 3 premières pages de 100 commentaires, soit 300 au plus par
             vidéo. Les réponses ne sont pas importées.
           </p>
-          <button type="button" onClick={importer} disabled={occupe}>
-            {occupe ? "En cours…" : "Importer les commentaires"}
-          </button>
+          <p className="aide">
+            Après l'import, l'analyse du ton et des thèmes démarre seule. Elle peut
+            prendre quelques minutes au premier lancement, le temps de charger les modèles.
+          </p>
+          <div className="actions">
+            <button type="button" onClick={importer} disabled={occupe}>
+              {occupe ? "En cours…" : "Importer et analyser"}
+            </button>
+            {courant.a_analyser > 0 ? (
+              <button
+                type="button"
+                className="discret"
+                onClick={() => analyser(courant.id)}
+                disabled={occupe}
+              >
+                Analyser les {courant.a_analyser} commentaires en attente
+              </button>
+            ) : null}
+          </div>
+          {analyse && analyse.evenement === courant.id && analyse.etat !== "aucune" ? (
+            <div className="progression" role="status" aria-live="polite">
+              <p>{messageAnalyse(analyse)}</p>
+              {analyse.etat === "en_cours" && analyse.total ? (
+                <progress value={analyse.faits} max={analyse.total} />
+              ) : null}
+              {analyse.etat === "termine" ? (
+                <button type="button" onClick={() => onOpen(courant.id)}>
+                  Ouvrir le tableau de bord
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
