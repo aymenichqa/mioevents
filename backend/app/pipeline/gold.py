@@ -38,13 +38,12 @@ import pyarrow.parquet as pq
 from sqlalchemy import select
 
 from app.core import config
+from app.core.config import LANGUES, TONS
 from app.db.database import Comment, Event, Session, Video, database_name, init_db
 from app.pipeline import silver
 from app.services import entites, terms, themes
 
-LANGUES = ("fr", "en", "ar")
-SENTIMENTS = ("positif", "neutre", "negatif")
-CLASSES = (*SENTIMENTS, "incertain", "non_analyse", "repetitif", "hors_perimetre")
+CLASSES = (*TONS, "incertain", "non_analyse", "repetitif", "hors_perimetre")
 PREFIXE = "collecte="
 
 TON = pa.schema(
@@ -126,7 +125,7 @@ def classe(row, seuil: float) -> str:
         return "repetitif"
     if row.langue not in LANGUES:
         return "hors_perimetre"
-    if row.sentiment not in SENTIMENTS:
+    if row.sentiment not in TONS:
         return "non_analyse"
     if row.sentiment_score is not None and row.sentiment_score < seuil:
         return "incertain"
@@ -312,7 +311,6 @@ def write_meta(event: Event, videos: list[Video], ecrit_le: str) -> Path:
         "nom": event.nom,
         "competition": event.competition,
         "date": event.date.isoformat(),
-        "suivi": event.suivi,
         "ecrit_le": ecrit_le,
         "videos": [
             {

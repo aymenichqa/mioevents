@@ -3,10 +3,10 @@
 %  PFA : compte rendu d'avancement, fin de la semaine 3 (livrable L3)
 %  Module : Développement et déploiement d'applications intelligentes
 %
-%  Document rempli pour l'état réel du projet Mioevents au 24/12/2026,
-%  rédigé le 24/12/2026 à partir du dépôt et des mesures du jour.
-%  Compiler avec pdflatex (deux passes) puis déposer le PDF sous
-%  docs/comptes-rendus/semaine3.pdf
+%  Semaine de conception, sans code : le dépôt est créé le 08/12/2026.
+%  Rédigé le 25/12/2026 à partir des documents produits cette semaine-là
+%  (docs/cadrage.md et l'état de l'art du rapport).
+%  Compiler avec pdflatex (deux passes).
 % ======================================================================
 \documentclass[11pt,a4paper]{article}
 
@@ -33,9 +33,9 @@
 \newcommand{\NumProjet}{« hors catalogue »}
 \newcommand{\IntituleProjet}{Plateforme de Social Listening et d'analyse de sentiments pour les événements de football}
 \newcommand{\Depot}{https://github.com/aymenichqa/mioevents}
-\newcommand{\CommitRef}{commit \texttt{38195c4} du 25/12/2026 (code), suivi du commit de documentation}
-\newcommand{\DateEtat}{24/12/2026}
-\newcommand{\DateRemise}{24/12/2026}
+\newcommand{\CommitRef}{aucun commit : phase de conception, le dépôt est créé le 08/12/2026}
+\newcommand{\DateEtat}{06/12/2026}
+\newcommand{\DateRemise}{25/12/2026}
 \newcommand{\Coordinateur}{Aymen Ichqarrane}
 
 % Les consignes sont masquées pour la remise finale
@@ -76,14 +76,13 @@
 
 \hypersetup{pdftitle={PFA, compte rendu d'avancement, semaine 3},pdfauthor={\NomCourt}}
 
-
 % ======================================================================
 \begin{document}
 
 \begin{center}
   {\small\color{accent}\bfseries Développement et déploiement d'applications intelligentes}\\[4pt]
   {\LARGE\bfseries\color{encre} Compte rendu d'avancement du PFA}\\[4pt]
-  {\large\color{encre} Fin de la semaine 3 : livrable L3, « mesurer, corriger, documenter »}
+  {\large\color{encre} Fin de la semaine 3 : livrable L3, « fiche de cadrage »}
 \end{center}
 
 \ifconsignes
@@ -102,9 +101,9 @@ Projet & \NumProjet{} : \IntituleProjet \\
 Nom court & \NomCourt \\
 Dépôt GitHub & \url{\Depot} \\
 Version de référence du livrable & \CommitRef \\
-Période couverte & du 21/12/2026 au \DateEtat \\
+Période couverte & du 30/11/2026 au \DateEtat \\
 Coordinateur & \Coordinateur \\
-Date de remise & \DateRemise \\
+Date de remise & \DateRemise{} (compte rendu rédigé après coup, à partir des documents de la semaine) \\
 \bottomrule
 \end{tabularx}
 
@@ -124,43 +123,43 @@ Binôme de deux membres.
 \section{Synthèse de l'avancement}
 
 \textbf{État global à la fin de la semaine 3 :}\\
-\mbox{\coche~conforme au planning ; l'ajustement du modèle attend l'annotation humaine}
+\mbox{\coche~conforme au planning}
 
-\textbf{En cinq lignes au plus :} les deux fonctions reportées depuis la semaine 1 sont livrées :
-le Laboratoire montre chaque étape de l'analyse sur un texte tapé, et le tableau de bord explique
-le moment le plus négatif d'un match (thème, mots, joueurs, vidéo), avec une alerte au-delà de
-40 \% de négatif. Une vue Saison compare les matchs et suit la réputation des joueurs. L'intégration
-continue est écrite, la documentation est remise à plat et 90 tests passent. Risque principal :
-l'annotation humaine doit être finie avant la purge des premiers textes, le 08/01/2027.
+\textbf{En cinq lignes au plus :} la fiche de cadrage réunit tout ce qui a été décidé : le
+périmètre (socle, bonus, hors projet), le modèle de données, les deux écrans et leurs indicateurs,
+le datalake, le protocole d'évaluation, les risques et un plan de réalisation sur trois jours. Les
+rôles sont fixés : données et NLP d'un côté, API, interface et démonstration de l'autre. La fiche
+est proposée à l'encadrant. Le code commence le 08/12/2026.
 
 % ---------------------------------------------------------------------
 \needspace{7cm}
 \section{Rappel du périmètre validé}
 
-\textbf{Scénario principal} (une entrée, un résultat visible) : un community manager ouvre le
-tableau de bord d'un match et lit en une phrase quand le négatif a monté, sur quel sujet, contre
-quels joueurs et sur quelle vidéo ; il compare ensuite ce match aux précédents dans la vue Saison.
+\textbf{Scénario principal} (une entrée, un résultat visible) : on crée l'événement d'un match, on
+lui ajoute deux ou trois vidéos YouTube, on lance l'import ; les commentaires passent par le bronze
+et le silver, reçoivent une langue, un ton et un thème, puis le tableau de bord affiche le
+baromètre, l'évolution heure par heure, les thèmes et la comparaison des vidéos.
 
-\textbf{Scénario dégradé} (abstention, demande de précision ou passage à un humain) : une tranche
-horaire n'est jugée qu'à partir de 20 commentaires sûrs ; en dessous, le tableau de bord dit que le
-volume est trop faible au lieu d'afficher un pic. Le Laboratoire s'arrête avant le modèle si la
-langue n'est pas couverte. Un modèle de ton ajusté n'est activé que si le garde-fou l'accepte, et
-c'est une personne qui change le réglage \texttt{SENTIMENT\_MODEL}.
+\textbf{Scénario dégradé} (abstention, demande de précision ou passage à un humain) : un
+commentaire dans une langue autre que le français ou l'anglais est compté « hors périmètre » sans
+être analysé ; une vidéo dont les commentaires sont fermés passe « indisponible » sans bloquer les
+autres.
 
 \begin{tabularx}{\linewidth}{@{}P{0.7cm}LP{2.6cm}P{2.3cm}P{3.6cm}@{}}
 \toprule
-\textbf{N\textsuperscript{o}} & \textbf{Fonctionnalité du MVP} & \textbf{Responsable} & \textbf{État} & \textbf{Preuve} \\
+\textbf{N\textsuperscript{o}} & \textbf{Partie de la fiche de cadrage} & \textbf{Responsable} & \textbf{État} & \textbf{Preuve} \\
 \midrule
-1 & Moment le plus négatif expliqué, alerte & Aymen Ichqarrane & fait & \texttt{pic\_negatif}, \texttt{test\_pic\_saison.py} \\
-2 & Vue Saison : matchs et réputation des joueurs & Aymen Ichqarrane & fait & \texttt{GET /saison}, \texttt{SaisonPage.jsx} \\
-3 & Laboratoire & Ihssane Moutchou & fait & \texttt{POST /lab}, \texttt{test\_laboratoire.py} \\
-4 & Ajustement du modèle de ton avec garde-fou & Ihssane Moutchou & partiel & \texttt{modele/entrainer.py} prêt, 0 annotation humaine \\
-5 & Intégration continue & Aymen Ichqarrane & partiel & \texttt{.github/workflows/ci.yml}, à confirmer après le push \\
+1 & Périmètre : socle, bonus, hors projet & binôme & fait & \texttt{docs/cadrage.md}, « Périmètre » \\
+2 & Modèle de données et identifiant d'un événement & Ihssane Moutchou & fait & cadrage, « Événements et sources » \\
+3 & Datalake bronze, silver, gold & Ihssane Moutchou & fait & cadrage, « Pipeline et datalake » \\
+4 & Écrans, indicateurs et scénario de démonstration & Aymen Ichqarrane & fait & cadrage, « Écrans » \\
+5 & Plan sur trois jours et ordre de retrait des fonctions & Aymen Ichqarrane & fait & cadrage, « Plan sur 3 jours » \\
+6 & Protocole d'évaluation et risques & binôme & fait & cadrage, « Évaluation » et « Risques et parades » \\
 \bottomrule
 \end{tabularx}
 
 \textbf{Le périmètre a-t-il changé depuis la fiche de cadrage ?}\\
-\mbox{\coche~oui : ajout de la vue Saison, qui ne demande aucune nouvelle technologie}
+\mbox{\coche~non : cette semaine produit la fiche}
 
 % ---------------------------------------------------------------------
 \section{Contenu du livrable L3}
@@ -171,86 +170,68 @@ Cochez l'état de chaque élément et donnez la preuve. Un élément « partiel 
 \toprule
 \textbf{Élément attendu} & \textbf{Fait} & \textbf{Partiel} & \textbf{Non fait} & \textbf{Preuve (lien, commande, capture)} \\
 \midrule
-Scénario principal complet, sans simulation sur le chemin principal & \coche & \case & \case & 4 matchs réels, gold réécrit le 24/12 \\
-Au moins deux outils réels appelés par l'agent & \case & \coche & \case & pas d'agent conversationnel : le Laboratoire appelle le modèle de ton et le modèle de thèmes \\
-Garde-fous actifs : abstention ou escalade, action sensible simulée ou validée par un humain & \coche & \case & \case & volume minimum du pic, incertain, hors périmètre, garde-fou du modèle \\
-API FastAPI : \texttt{/health} et un \emph{endpoint} métier & \coche & \case & \case & \texttt{/health}, \texttt{/saison}, \texttt{/lab} \\
-Tests \texttt{pytest} qui passent & \coche & \case & \case & 90 / 90 sur SQLite et sur PostgreSQL \\
-CI verte sur la branche principale & \case & \coche & \case & workflow écrit ; vert à confirmer au premier push \\
-\texttt{Dockerfile} qui se construit & \coche & \case & \case & \texttt{docker compose build backend frontend} \\
-Jeu de test porté à 20 cas & \coche & \case & \case & 180 cas (annotation automatique) \\
-Premier score mesuré sur le jeu de test & \coche & \case & \case & Macro-F1 0,604, 11,7 \% de fautes graves \\
-Trois échecs analysés & \coche & \case & \case & Voir section \ref{sec:echecs} \\
+Fiche de cadrage complète & \coche & \case & \case & \texttt{docs/cadrage.md} \\
+Critères de réussite mesurables & \coche & \case & \case & Macro-F1 par langue, modèle contre baseline \\
+Risques et parades & \coche & \case & \case & sept risques, une parade chacun \\
+Rôles du binôme & \coche & \case & \case & lots A, B et C, section 1 \\
+Validation par l'encadrant & \case & \coche & \case & fiche proposée, validation demandée \\
+Code & \case & \case & \coche & commence le 08/12/2026, semaine 4 \\
 \bottomrule
 \end{tabularx}
 
-Ce qui manque, en une phrase : la CI confirmée sur GitHub, l'annotation humaine (300 commentaires
-retenus) et le modèle ajusté.
+Ce qui manque, en une phrase : la validation de la fiche par l'encadrant.
 
 % ---------------------------------------------------------------------
 \section{Démonstration reproductible}
 
-\textbf{Commandes pour reproduire la démonstration} à partir d'un clone du dépôt :
-
-\begin{tcolorbox}[colback=white,colframe=encre!40,boxrule=0.4pt,arc=1mm,
-  left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small\ttfamily]
-git clone \Depot\\
-cd mioevents \&\& cp .env.example .env \ \ \# remplir les trois variables\\
-docker compose up -d --build\\
-cd backend \&\& pip install -r requirements.txt \&\& pytest
-\end{tcolorbox}
-
-Puis, dans l'interface (\texttt{http://localhost:8090}) : Événements, Tableau de bord d'un match,
-Saison, Laboratoire, Annoter. Les données du datalake (\texttt{data/}) ne sont pas dans Git : elles
-se copient d'une machine à l'autre, puis \texttt{python -m app.pipeline.rebuild} reconstruit la base.
+Pas de démonstration logicielle cette semaine : le dépôt est créé le 08/12/2026. Le scénario de
+démonstration est écrit dans la fiche, pour être joué tel quel une fois le prototype prêt.
 
 \needspace{3.5cm}
-\textbf{Un exemple réel} passé dans le Laboratoire (phrase écrite par le binôme : aucun texte
-YouTube n'est recopié, règle des 30 jours) :
+\textbf{Le scénario prévu :}
 
 \begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
 \toprule
-Entrée & « The referee killed the game, that penalty was a joke » \\
-Résultat obtenu & anglais ; négatif à 0,90 (neutre 0,05, positif 0,05) ; thème arbitrage, similarité 0,63 contre 0,40 pour joueurs \\
-Outils appelés & \texttt{detect\_language} $\to$ modèle de ton XLM-R $\to$ modèle de thèmes MiniLM \\
-Durée de la réponse & 0,5 s après chargement des modèles ; 42 s au premier appel (mesure ponctuelle, processeur) \\
+Entrée & un match et deux ou trois vidéos YouTube choisies à la main \\
+Résultat attendu & cinq indicateurs, l'évolution par heure, les thèmes, la comparaison des vidéos et les commentaires négatifs les plus sûrs \\
+Outils prévus & API YouTube Data v3 $\to$ détection de langue $\to$ modèle de ton XLM-R $\to$ modèle de thèmes MiniLM \\
+Durée de la réponse & non mesurée : rien ne tourne encore \\
 \bottomrule
 \end{tabularx}
 
 % ---------------------------------------------------------------------
 \section{Résultats mesurés}\label{sec:resultats}
 
-Reprenez les critères de réussite de la fiche de cadrage (rubrique F). Les valeurs sont mesurées,
-pas estimées.
+Aucune mesure : les critères sont fixés cette semaine, et seront mesurés une fois le prototype en
+place.
 
 \begin{tabularx}{\linewidth}{@{}LP{2.2cm}P{2.6cm}P{4.4cm}@{}}
 \toprule
 \textbf{Indicateur} & \textbf{Cible} & \textbf{Valeur mesurée} & \textbf{Méthode de mesure} \\
 \midrule
-Macro-F1 modèle, ensemble du jeu de test & $>$ baseline & \textbf{0,604} & \texttt{evaluer.py}, 180 cas \\
-Fautes graves du modèle actuel & référence à battre & \textbf{11,7 \%} (fr 20 \%, en 5 \%, ar 10 \%) & même script \\
-Pics de négatif détectés & tranche de 20 sûrs ou plus & \textbf{3 matchs sur 4} en alerte (45,0 \%, 52,4 \%, 82,6 \%) & \texttt{GET /events/\{id\}/dashboard}, tranche d'une heure \\
-Gold inchangé après ajout de la table des moments & 0 écart & \textbf{vérifié} & 4 tables comparées à la sauvegarde, 4 matchs \\
-Aucun texte dans le gold & 0 texte & \textbf{vérifié} & \texttt{test\_le\_gold\_des\_moments\_ne\_garde\_aucun\_texte} \\
-Latence du Laboratoire & quelques secondes & \textbf{0,5 s} (42 s au premier appel) & deux phrases chronométrées dans le conteneur \\
-Tests automatisés & tous verts & \textbf{90 / 90} & \texttt{pytest}, SQLite (Python 3.14) et PostgreSQL (Python 3.12) \\
+Macro-F1 du modèle, par langue & supérieur à la baseline & à mesurer & échantillon annoté, script d'évaluation \\
+Macro-F1 de la baseline lexique et emojis & référence & à mesurer & même échantillon \\
+Import sans doublon & 0 doublon & à mesurer & test automatique \\
+Aucun nom d'auteur stocké & 0 champ auteur & à mesurer & test automatique \\
 \bottomrule
 \end{tabularx}
 
-\textbf{Jeu de test :} 180 cas, inchangé depuis la semaine 2, annotés automatiquement.
-\textbf{Cas réussis :} 66,2 \% des 133 cas gardés au seuil 0,55. Le modèle n'a pas changé cette
-semaine : les scores sont ceux de la semaine 2.
+\textbf{Jeu de test :} prévu : 60 commentaires par langue, tirés au hasard. \textbf{Cas réussis :}
+non applicable.
 
 % ---------------------------------------------------------------------
 \section{Analyse de trois échecs}\label{sec:echecs}
 
+Pas de code, donc pas d'échec d'exécution : voici trois risques de la fiche, analysés avant de
+commencer, avec la parade retenue.
+
 \begin{tabularx}{\linewidth}{@{}P{2.6cm}P{2.4cm}P{2.4cm}LP{2.6cm}@{}}
 \toprule
-\textbf{Cas (entrée)} & \textbf{Attendu} & \textbf{Obtenu} & \textbf{Cause probable} & \textbf{Correction prévue} \\
+\textbf{Risque (entrée)} & \textbf{Attendu} & \textbf{Possible} & \textbf{Cause} & \textbf{Parade retenue} \\
 \midrule
-« Quelle perf de malade, il a tout cassé » (phrase du binôme) & positif & négatif à 0,97 & argot du football : « malade » et « cassé » lus au premier degré & annoter ce type de phrases, ajuster le modèle, garde-fou sur les fautes graves \\
-Vue Saison, match de Coupe du Roi & joueurs suivis comme ailleurs & aucun joueur cité & pas de dictionnaire d'entités pour ce match & dictionnaire ajouté (18 joueurs, 2 équipes), gold réécrit ; fait \\
-Textes réels recopiés dans la documentation & aucun texte YouTube dans Git & deux commentaires cités en exemple & exemples choisis dans les données sans penser à la règle des 30 jours & remplacés par des phrases du binôme ; fait \\
+Quota ou clé YouTube en échec pendant la démo & import réussi & aucun commentaire & réseau ou quota du jour & bronze et silver déjà importés, démonstration hors ligne \\
+Réseau absent en salle & modèles chargés & téléchargement impossible & modèles de plusieurs centaines de Mo & modèles téléchargés la veille dans un volume Docker \\
+Fuite de la clé d'API & clé privée & clé publiée sur GitHub & fichier de configuration versionné par erreur & \texttt{.env} ignoré par Git, vérification avant chaque commit \\
 \bottomrule
 \end{tabularx}
 
@@ -261,13 +242,11 @@ Textes réels recopiés dans la documentation & aucun texte YouTube dans Git & d
 \toprule
 \textbf{Prévu pour la semaine 3} & \textbf{Réalisé} & \textbf{Écart et cause} \\
 \midrule
-Laboratoire & fait : API, page, 4 tests & aucun \\
-Moment le plus négatif et alerte & fait : table \texttt{moments} dans le gold, carte du tableau de bord & aucun \\
-Intégration continue & workflow écrit, tests verts en local & non confirmée sur GitHub tant que rien n'est poussé \\
-Audit, nettoyage et documentation & README, cadrage, méthodologie, C4, pipeline, rapport et comptes rendus à jour & aucun \\
-Annotation humaine & non commencée & travail du binôme, prévu avant le 07/01/2027 \\
-Contrôle humain de 20 lignes & non fait & reporté en semaine 4 \\
-Vue Saison & faite, non prévue & ajoutée : c'est la vue dont un community manager a besoin d'un match à l'autre \\
+Périmètre & fait & aucun \\
+Modèle de données & fait & aucun \\
+Écrans et indicateurs & fait & aucun \\
+Plan de réalisation & fait : trois jours, ordre de retrait & aucun \\
+Protocole d'évaluation & fait & corpus public de robustesse noté « à faire » \\
 \bottomrule
 \end{tabularx}
 
@@ -277,10 +256,9 @@ Vue Saison & faite, non prévue & ajoutée : c'est la vue dont un community mana
 \toprule
 \textbf{Difficulté ou risque} & \textbf{Gravité} & \textbf{Parade appliquée ou prévue} \\
 \midrule
-Purge des premiers textes le 08/01/2027 & haute & annoter et entraîner avant ; les chiffres restent dans le gold \\
-Petit volume par tranche horaire & moyenne & pas de pic jugé sous 20 commentaires sûrs \\
-Premier appel du Laboratoire lent (42 s) & faible & prévenir à l'écran ; lancer un appel avant la démonstration \\
-Tableaux trop larges sur petit écran & faible & colonnes secondaires sous le titre, largeur mesurée dans la page \\
+Évaluer sans garder les textes au-delà de 30 jours & haute & annoter avant la purge ; prévoir un corpus public à licence vérifiée \\
+Ironie et argot du football & moyenne & mesurer ces erreurs plutôt que les cacher \\
+Retard sur le plan & moyenne & ordre de retrait : les bonus d'abord, puis l'alerte \\
 \bottomrule
 \end{tabularx}
 
@@ -293,51 +271,40 @@ Le contenu de ce tableau doit correspondre à l'historique du dépôt.
 \toprule
 \textbf{Membre} & \textbf{Travail réalisé cette semaine} & \textbf{Commits et PR (liens)} & \textbf{Part estimée} \\
 \midrule
-Ihssane Moutchou & Laboratoire, ajustement du modèle de ton avec garde-fou, dictionnaire des joueurs du match de Coupe du Roi & machine commune ; commits sur le compte \texttt{aymenichqa} & 50 \% \\
-Aymen Ichqarrane & moment le plus négatif, vue Saison, CI et compilation des PDF, interface sur petit écran, audit et documentation & 4 commits, \texttt{c37df0a} \dots{} \texttt{106795d} & 50 \% \\
+Ihssane Moutchou & modèle de données, datalake, périmètre des langues, protocole d'évaluation & aucun commit (pas de dépôt) & 50 \% \\
+Aymen Ichqarrane & écrans et indicateurs, scénario de démonstration, plan sur trois jours, risques et rédaction de la fiche & aucun commit (pas de dépôt) & 50 \% \\
 \bottomrule
 \end{tabularx}
 
 \textbf{Fonctionnement de l'équipe cette semaine} (réunions tenues, revue des \emph{pull requests},
-désaccords éventuels) : même organisation, sur la machine commune. Le travail des semaines 2 et 3 a
-été versionné le 25/12 en quatre commits par thème, relus à deux. Discussion de la semaine : fallait-il
-masquer l'erreur du modèle sur « Quelle perf de malade » ? Décision commune : la montrer dans le
-Laboratoire, car elle justifie l'annotation humaine et l'ajustement du modèle. L'annotation à deux est
-planifiée avant la purge du premier match, le 08/01/2027.
+désaccords éventuels) : même organisation, sur la machine commune ; chacun relit les parties de
+l'autre. Désaccord de la semaine : fallait-il deux écrans seulement ? Décision commune : oui, chaque
+page répond à une question, et le Laboratoire vient en plus si le socle fonctionne. Les rôles sont
+répartis en lots pour la suite.
 
 % ---------------------------------------------------------------------
 \section{Plan de la semaine 4}\label{sec:plan}
-
-Rappel : il reste à mesurer, corriger, documenter et préparer la soutenance, pas à ajouter des
-fonctionnalités. Le code est gelé 48 heures avant la soutenance.
 
 \begin{tabularx}{\linewidth}{@{}LP{2.6cm}P{2.2cm}L@{}}
 \toprule
 \textbf{Tâche} & \textbf{Responsable} & \textbf{Échéance} & \textbf{Critère de « terminé »} \\
 \midrule
-Confirmer la CI verte sur \texttt{main} & A. Ichqarrane & 26/12/2026 & les trois jobs verts sur GitHub \\
-Contrôle humain de 20 lignes du jeu de test & I. Moutchou & 28/12/2026 & accord et kappa publiés \\
-Importer de nouveaux matchs, plus d'arabe & binôme & 31/12/2026 & 8 matchs au moins \\
-Annoter à deux sur la page Annoter & binôme & 07/01/2027 & 300 commentaires retenus \\
-Entraîner \texttt{mio-v1} et lire la décision du garde-fou & I. Moutchou & 08/01/2027 & \texttt{models/mio-v1/fiche.json} publié \\
-Recalculer le ton si le modèle est accepté & A. Ichqarrane & 09/01/2027 & gold réécrit, modèle tracé \\
-Gel du code et répétition de la démonstration & binôme & 48 h avant la soutenance & scénario du cadrage joué sans incident \\
+Dépôt, événements et vidéos, import YouTube, bronze, silver & binôme & 08/12/2026 & deux vidéos d'un match importées, sans doublon \\
+Ton, thèmes, API des statistiques & I. Moutchou & 09/12/2026 & l'API renvoie les statistiques d'un événement et de ses vidéos \\
+Tableau de bord, alerte, répétition de la démo & A. Ichqarrane & 10/12/2026 & la démo tourne du début à la fin sur une machine propre \\
+Laboratoire & A. Ichqarrane & 10/12/2026 & un texte tapé montre chaque étape \\
 \bottomrule
 \end{tabularx}
 
-Les responsables sont ceux des rôles du binôme (section 1).
-
 \textbf{Modification de périmètre demandée :} aucune.
 
-\textbf{Question ou demande à l'enseignant :} Mioevents n'a pas d'agent conversationnel : la chaîne
-d'analyse et le Laboratoire appellent des outils réels (API YouTube, modèle de ton, modèle de
-thèmes). Pour un projet hors catalogue, ce choix répond-il au critère « deux outils réels appelés
-par l'agent » ?
+\textbf{Question ou demande à l'enseignant :} la fiche de cadrage (\texttt{docs/cadrage.md}) peut-elle
+être validée, en particulier le périmètre en trois colonnes et le protocole d'évaluation ?
 
 % ---------------------------------------------------------------------
 \section{Déclaration de l'équipe}
 
-Nous certifions que ce compte rendu décrit l'état réel du projet à la date de remise et que la
+Nous certifions que ce compte rendu décrit l'état réel du projet à la date indiquée et que la
 répartition du travail indiquée est exacte.
 
 \begin{tabularx}{\linewidth}{@{}LP{3cm}P{5cm}@{}}
@@ -353,13 +320,6 @@ Aymen Ichqarrane & \DateRemise & \\[10pt]
 \appendix
 \section*{Annexes (hors limite de pages)}
 
-Insérez ici, avec une légende pour chacune : la capture de la CI verte, une capture du moment le
-plus négatif, une capture de la vue Saison et du Laboratoire.
-
-% Exemple d'insertion d'une capture (ajoutez \usepackage{graphicx} dans le préambule) :
-% \begin{center}
-%   \includegraphics[width=0.9\linewidth]{figures/ci-verte.png}\\
-%   {\small Figure A1 : exécution de la CI sur la branche principale.}
-% \end{center}
+Insérez ici, avec une légende, les documents de la semaine : la fiche de cadrage complète, \texttt{docs/cadrage.md}.
 
 \end{document}

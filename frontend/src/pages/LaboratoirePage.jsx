@@ -1,9 +1,9 @@
 import { useState } from "react";
 
+import { decimal } from "../affichage.js";
 import { postJson } from "../api.js";
+import { LANGUES, THEMES, TONS } from "../libelles.js";
 
-const LANGUES = { fr: "Français", en: "Anglais", ar: "Arabe", autre: "Autre langue" };
-const TONS = { positif: "Positif", neutre: "Neutre", negatif: "Négatif" };
 const CLASSES = {
   positif: "Positif, sûr",
   neutre: "Neutre, sûr",
@@ -11,27 +11,12 @@ const CLASSES = {
   incertain: "Incertain : sous le seuil de confiance, hors baromètre",
   hors_perimetre: "Hors périmètre : la langue n'est pas analysée",
 };
-const NOMS_THEMES = {
-  arbitrage: "Arbitrage",
-  entraineur: "Entraîneur",
-  joueurs: "Joueurs",
-  tactique: "Tactique",
-  diffusion: "Diffusion",
-  autre: "Autre",
-};
 const EXEMPLES = [
   "Quelle perf de malade, il a tout cassé",
   "This guy is sick, he destroyed them tonight",
   "The referee killed the game, that penalty was a joke",
   "أداء رائع من فينيسيوس الليلة",
 ];
-
-function decimal(valeur) {
-  return Number(valeur).toLocaleString("fr-FR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 function pourcent(valeur) {
   return `${Math.round(valeur * 100)} %`;
@@ -125,7 +110,7 @@ export default function LaboratoirePage({ apiKey }) {
           </li>
           <li className="card">
             <h2>2. Langue</h2>
-            <p className="phrase">{LANGUES[resultat.langue] || resultat.langue}</p>
+            <p className="phrase">{LANGUES[resultat.langue] || "Autre langue"}</p>
             <p className="aide">
               Détection par règles (mots courants, alphabet arabe, arabizi). Seuls le
               français, l'anglais et l'arabe sont analysés.
@@ -166,13 +151,13 @@ export default function LaboratoirePage({ apiKey }) {
                 .map(([theme, score]) => (
                   <Barre
                     key={theme}
-                    libelle={NOMS_THEMES[theme] || theme}
+                    libelle={THEMES[theme] || theme}
                     valeur={score}
                     choisie={theme === resultat.themes.choisi}
                   />
                 ))}
               <p className="phrase">
-                Thème retenu : <strong>{NOMS_THEMES[resultat.themes.choisi]}</strong>
+                Thème retenu : <strong>{THEMES[resultat.themes.choisi]}</strong>
               </p>
               <p className="aide">
                 Similarité avec la description de chaque thème (modèle{" "}

@@ -2,30 +2,29 @@
 
 import argparse
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import delete
 
 from app.core import config
+from app.core.config import LANGUES
 from app.db.database import Comment, Event, Session, Video, database_name, init_db, is_test_database
 from app.pipeline import gold, silver
 from app.services.spam import mark_repetitive
 
 EVENT_ID_RE = re.compile(r"^(?P<competition>.+)-(?P<date>\d{4}-\d{2}-\d{2})-(?P<reste>.+)$")
-LANGUES = ("fr", "en", "ar")
 
 
 def event_from_id(event_id: str) -> dict:
     """Devine les métadonnées d'un événement à partir de son identifiant."""
     match = EVENT_ID_RE.match(event_id)
     if not match:
-        return {"nom": event_id, "competition": "", "date": date.today(), "suivi": False}
+        return {"nom": event_id, "competition": "", "date": date.today()}
     return {
         "nom": match.group("reste").replace("-", " "),
         "competition": match.group("competition").replace("-", " "),
         "date": date.fromisoformat(match.group("date")),
-        "suivi": False,
     }
 
 
@@ -60,7 +59,6 @@ def rebuild_event(session, event_id: str, vider: bool = False) -> dict:
             nom=meta.get("nom", event_id),
             competition=meta.get("competition", ""),
             date=event_date or date.today(),
-            suivi=meta.get("suivi", False),
         )
     )
     videos = {item["id"]: item for item in meta.get("videos", [])}

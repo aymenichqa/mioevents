@@ -19,11 +19,10 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app.core import config
+from app.core.config import LANGUES, TONS
 from app.db.database import Annotation, Comment, Video
 from app.modele.mesures import cohen_kappa
 
-TONS = ("positif", "neutre", "negatif")
-LANGUES = ("fr", "en", "ar")
 ANNOTATEURS = ("1", "2")
 
 

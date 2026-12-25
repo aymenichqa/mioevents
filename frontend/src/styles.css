@@ -843,6 +843,10 @@ button.ton kbd,
     padding: 0.45rem 0.4rem;
   }
 
+  .tableau td button {
+    white-space: normal;
+  }
+
   .etroit {
     display: block;
   }
@@ -1055,4 +1059,30 @@ button.petit {
   text-transform: none;
   color: var(--texte);
   border-bottom: 1px solid var(--bord);
+}
+
+button.discret.danger,
+button.discret.danger:hover:not(:disabled) {
+  color: var(--erreur);
+  border-color: #e8c3b9;
+}
+
+button.discret.danger:hover:not(:disabled) {
+  background: #fbeee9;
+}
+
+.actions-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.card h2:focus {
+  outline: none;
+}
+
+/* Sous-parties de la fiche d'un match */
+#gestion ~ h3 {
+  margin-top: 1.4rem;
+  margin-bottom: 0.5rem;
 }

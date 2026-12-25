@@ -120,14 +120,41 @@ resté identique, et aucun texte n'est présent dans le gold.
   base réelle sans `--autoriser-base-reelle`.
 - `purge` affiche le nom de la base avant de purger.
 
-## Supprimer un événement vide
+## Gérer un match depuis l'interface
 
-Une fiche créée par erreur se retire avec :
+Dans la page Événements, le bouton « Gérer » d'une ligne ouvre la fiche du match :
+
+- **Modifier** (`PATCH /events/{id}`) : nom affiché, compétition et date, en base et
+  dans `evenement.json`. L'identifiant reste le même, car il nomme le dossier gold et
+  le dictionnaire des joueurs. Un champ vide ou de plus de 120 caractères est refusé.
+- **Retirer une vidéo** (`DELETE /videos/{id}`) : ses commentaires et leurs
+  annotations sont effacés de la base, son bronze et son silver aussi, puis le gold
+  du match est réécrit sans elle. Les fichiers sont d'abord mis de côté dans
+  `data/retraits/` : si une étape échoue, la base et les fichiers reviennent à
+  l'état d'avant. Le retrait est refusé pendant une analyse, et pour une vidéo déjà
+  figée par la purge : ses termes et ses entités sont additionnés avec ceux des
+  autres vidéos et ne peuvent plus en être séparés.
+- **Supprimer le match** (`DELETE /events/{id}`) : un match vide part tout de suite.
+  Un match qui a des données n'est supprimé qu'avec `?confirmer=<id>` ; l'interface
+  l'envoie seulement après que l'utilisateur a tapé le nom du match. Tout est
+  effacé : vidéos, commentaires, annotations, bronze, silver et gold, y compris les
+  chiffres gardés après la purge. Les dossiers passent par `data/retraits/`, et la
+  suppression est notée dans `data/gold/journal.jsonl`.
+
+Une vidéo ne change jamais de match : l'ajouter à un second match est refusé, il faut
+d'abord la retirer du premier.
+
+La logique est dans `app/pipeline/gestion.py`. Le dossier `data/retraits/` se vide à
+la main, une fois la suppression jugée définitive.
+
+## Supprimer un match en ligne de commande
+
+La même suppression est disponible sans l'interface :
 
     docker compose exec backend python -m app.pipeline.supprimer_evenement \
-      --evenement <id>
+      --evenement <id> [--tout]
 
-La commande affiche le nom de la base, puis refuse un événement qui a des
-vidéos ou des commentaires. Sur une base dont le nom ne contient pas « test »,
-il faut ajouter `--autoriser-base-reelle`, et seulement après une sauvegarde.
-Elle ne supprime jamais de données collectées.
+La commande affiche le nom de la base. Sans `--tout`, elle refuse un match qui a des
+vidéos, des commentaires ou des résultats gold. Sur une base dont le nom ne contient
+pas « test », il faut ajouter `--autoriser-base-reelle`, et seulement après une
+sauvegarde.

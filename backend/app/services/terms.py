@@ -5,12 +5,12 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from app.core.config import LANGUES, TONS
+
 STOPWORDS_PATH = Path(__file__).resolve().parents[1] / "core" / "stopwords.json"
 MOT_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 LIEN_RE = re.compile(r"https?://\S+")
 MENTION_RE = re.compile(r"@\w+")
-LANGUES = ("fr", "en", "ar")
-SENTIMENTS = ("positif", "neutre", "negatif")
 TERMES_AFFICHES = 15
 TERMES_NEGATIFS = 8
 MINIMUM = 5
@@ -46,7 +46,7 @@ def kept_rows(rows, seuil: float) -> list:
     for row in rows:
         if row.repetitif or row.langue not in LANGUES:
             continue
-        if row.sentiment not in SENTIMENTS:
+        if row.sentiment not in TONS:
             continue
         score = row.sentiment_score
         if score is not None and score < seuil:

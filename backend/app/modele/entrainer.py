@@ -22,14 +22,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.core import config
+from app.core.config import LANGUES, TONS
 from app.db.database import Comment, Session, database_name, init_db
 from app.modele import annotation
 from app.modele.mesures import fautes_graves, macro_f1
 from app.services.language import detect_language
 from app.services.sentiment import normalize_label
 
-TONS = ("positif", "neutre", "negatif")
-LANGUES = ("fr", "en", "ar")
 MINIMUM = 300
 PART_VALIDATION = 0.15
 GRAINE = 2026

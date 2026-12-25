@@ -31,6 +31,9 @@ jobs:
             semaine1.tex
             semaine2.tex
             semaine3.tex
+            semaine4.tex
+            semaine5.tex
+            semaine6.tex
 
       - name: Compiler le rapport
         uses: xu-cheng/latex-action@v3

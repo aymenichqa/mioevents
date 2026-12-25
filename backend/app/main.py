@@ -5,13 +5,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.routes import router
-from app.db.database import Base, engine
+from app.db.database import init_db
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Crée les tables au démarrage de l'API."""
-    Base.metadata.create_all(engine)
+    """Crée les tables et met leur forme à jour au démarrage de l'API."""
+    init_db()
     yield
 
 

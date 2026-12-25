@@ -1,11 +1,11 @@
-"""Tests de la commande qui supprime un événement vide."""
+"""Tests de la suppression d'un match vide, sans confirmation."""
 
 from datetime import date, datetime, timezone
 
 import pytest
 
 from app.db.database import Comment, Event, Session, Video
-from app.pipeline import supprimer_evenement
+from app.pipeline import gestion
 
 
 def creer(event_id: str, avec_video: bool = False, avec_commentaire: bool = False) -> None:
@@ -43,8 +43,8 @@ def creer(event_id: str, avec_video: bool = False, avec_commentaire: bool = Fals
 def test_supprime_un_evenement_vide():
     """Un événement sans vidéo ni commentaire est retiré de la base."""
     creer("sup-vide")
-    with Session.begin() as session:
-        result = supprimer_evenement.supprimer(session, "sup-vide")
+    with Session() as session:
+        result = gestion.supprimer(session, "sup-vide")
     assert result["videos"] == 0
     assert result["commentaires"] == 0
     with Session() as session:
@@ -54,9 +54,9 @@ def test_supprime_un_evenement_vide():
 def test_refuse_un_evenement_avec_video():
     """Un événement qui a une vidéo est refusé, et reste en base."""
     creer("sup-video", avec_video=True)
-    with Session.begin() as session:
-        with pytest.raises(SystemExit):
-            supprimer_evenement.supprimer(session, "sup-video")
+    with Session() as session:
+        with pytest.raises(gestion.Refus):
+            gestion.supprimer(session, "sup-video")
     with Session() as session:
         assert session.get(Event, "sup-video") is not None
         assert session.get(Video, "vid-sup-video") is not None
@@ -65,9 +65,9 @@ def test_refuse_un_evenement_avec_video():
 def test_refuse_un_evenement_avec_commentaire():
     """Un événement qui a un commentaire est refusé, et garde ses lignes."""
     creer("sup-commentaire", avec_video=True, avec_commentaire=True)
-    with Session.begin() as session:
-        with pytest.raises(SystemExit):
-            supprimer_evenement.supprimer(session, "sup-commentaire")
+    with Session() as session:
+        with pytest.raises(gestion.Refus):
+            gestion.supprimer(session, "sup-commentaire")
     with Session() as session:
         assert session.get(Event, "sup-commentaire") is not None
         assert session.get(Comment, "com-sup-commentaire") is not None
@@ -75,6 +75,6 @@ def test_refuse_un_evenement_avec_commentaire():
 
 def test_refuse_un_evenement_inconnu():
     """Un identifiant inconnu est refusé et n'écrit rien."""
-    with Session.begin() as session:
-        with pytest.raises(SystemExit):
-            supprimer_evenement.supprimer(session, "sup-inconnu")
+    with Session() as session:
+        with pytest.raises(LookupError):
+            gestion.supprimer(session, "sup-inconnu")

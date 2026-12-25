@@ -45,7 +45,7 @@ def analyser(brut: str) -> dict:
         "themes": None,
         "termes": sorted(terms.terms_of(nettoye, terms.load_stopwords())),
     }
-    if langue not in sentiment.LANGUES:
+    if langue not in config.LANGUES:
         resultat["classe"] = "hors_perimetre"
         return resultat
 

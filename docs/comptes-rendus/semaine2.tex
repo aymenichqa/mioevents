@@ -3,10 +3,10 @@
 %  PFA : compte rendu d'avancement, fin de la semaine 2 (livrable L2)
 %  Module : Développement et déploiement d'applications intelligentes
 %
-%  Document rempli pour l'état réel du projet Mioevents au 20/12/2026,
-%  rédigé le 24/12/2026 à partir de l'historique Git (commit 09c88d9) et de l'arbre de travail.
-%  Compiler avec pdflatex (deux passes) puis déposer le PDF sous
-%  docs/comptes-rendus/semaine2.pdf
+%  Semaine de conception, sans code : le dépôt est créé le 08/12/2026.
+%  Rédigé le 25/12/2026 à partir des documents produits cette semaine-là
+%  (docs/cadrage.md et l'état de l'art du rapport).
+%  Compiler avec pdflatex (deux passes).
 % ======================================================================
 \documentclass[11pt,a4paper]{article}
 
@@ -33,9 +33,9 @@
 \newcommand{\NumProjet}{« hors catalogue »}
 \newcommand{\IntituleProjet}{Plateforme de Social Listening et d'analyse de sentiments pour les événements de football}
 \newcommand{\Depot}{https://github.com/aymenichqa/mioevents}
-\newcommand{\CommitRef}{commit \texttt{09c88d9} du 15/12/2026, 25 commits, 89 fichiers suivis ; travail des 16 au 19/12 versionné le 25/12/2026}
-\newcommand{\DateEtat}{20/12/2026}
-\newcommand{\DateRemise}{24/12/2026}
+\newcommand{\CommitRef}{aucun commit : phase de conception, le dépôt est créé le 08/12/2026}
+\newcommand{\DateEtat}{29/11/2026}
+\newcommand{\DateRemise}{25/12/2026}
 \newcommand{\Coordinateur}{Aymen Ichqarrane}
 
 % Les consignes sont masquées pour la remise finale
@@ -76,14 +76,13 @@
 
 \hypersetup{pdftitle={PFA, compte rendu d'avancement, semaine 2},pdfauthor={\NomCourt}}
 
-
 % ======================================================================
 \begin{document}
 
 \begin{center}
   {\small\color{accent}\bfseries Développement et déploiement d'applications intelligentes}\\[4pt]
   {\LARGE\bfseries\color{encre} Compte rendu d'avancement du PFA}\\[4pt]
-  {\large\color{encre} Fin de la semaine 2 : livrable L2, « MVP mesuré »}
+  {\large\color{encre} Fin de la semaine 2 : livrable L2, « état de l'art et choix techniques »}
 \end{center}
 
 \ifconsignes
@@ -102,9 +101,9 @@ Projet & \NumProjet{} : \IntituleProjet \\
 Nom court & \NomCourt \\
 Dépôt GitHub & \url{\Depot} \\
 Version de référence du livrable & \CommitRef \\
-Période couverte & du 14/12/2026 au \DateEtat \\
+Période couverte & du 23/11/2026 au \DateEtat \\
 Coordinateur & \Coordinateur \\
-Date de remise & \DateRemise{} (compte rendu rédigé après coup, à partir du dépôt) \\
+Date de remise & \DateRemise{} (compte rendu rédigé après coup, à partir des documents de la semaine) \\
 \bottomrule
 \end{tabularx}
 
@@ -113,8 +112,8 @@ Date de remise & \DateRemise{} (compte rendu rédigé après coup, à partir du 
 \toprule
 \textbf{Membre (nom et prénom)} & \textbf{Compte GitHub} & \textbf{Rôle principal} \\
 \midrule
-Ihssane Moutchou & Ihssanemoutchou & Données, normalisation, NLP (lots A et C) \\
-Aymen Ichqarrane & aymenichqa & Backend, API, intégration, démonstration (lots B et C) \\
+Ihssane Moutchou & Ihssanemoutchou & rôles à choisir en fin de cadrage \\
+Aymen Ichqarrane & aymenichqa & rôles à choisir en fin de cadrage \\
 \bottomrule
 \end{tabularx}
 
@@ -124,44 +123,39 @@ Binôme de deux membres.
 \section{Synthèse de l'avancement}
 
 \textbf{État global à la fin de la semaine 2 :}\\
-\mbox{\coche~conforme au planning ; Laboratoire et alerte toujours reportés}
+\mbox{\coche~conforme au planning}
 
-\textbf{En cinq lignes au plus :} le corpus passe à quatre matchs réels et à l'arabe ; le premier
-score est mesuré sur 180 commentaires (Macro-F1 0,471 en français, 0,762 en anglais, 0,508 en
-arabe, toujours au-dessus de la baseline). Le datalake est refait pour respecter la règle YouTube
-des 30 jours : le gold devient des agrégats Parquet sans aucun texte, qui survivent à la purge.
-L'analyse se lance depuis l'interface, et une page d'annotation à l'aveugle prépare l'ajustement
-du modèle. Risque principal : le modèle se trompe de sens sur 20 \% des commentaires français.
+\textbf{En cinq lignes au plus :} l'état de l'art compare deux familles d'analyse de sentiment :
+les lexiques, rapides mais aveugles à l'ironie et à l'argot, et les modèles pré-entraînés
+multilingues. Le projet prend un modèle XLM-R entraîné sur des tweets pour le ton, une liste fermée
+de thèmes comparée par similarité de phrases, et garde un lexique comme baseline. La stack est
+fixée : FastAPI, React, PostgreSQL, Docker, et un petit datalake de fichiers. Aucun code encore.
 
 % ---------------------------------------------------------------------
 \needspace{7cm}
 \section{Rappel du périmètre validé}
 
-\textbf{Scénario principal} (une entrée, un résultat visible) : on crée l'événement d'un match, on
-ajoute ses vidéos, on clique « Importer et analyser » ; une barre de progression suit l'import,
-les répétitions, le ton, les thèmes et l'écriture du gold, puis le tableau de bord du match s'ouvre.
+\textbf{Scénario principal} (une entrée, un résultat visible) : inchangé depuis la semaine 1 ; un
+match, ses vidéos, leurs commentaires analysés, un tableau de bord.
 
-\textbf{Scénario dégradé} (abstention, demande de précision ou passage à un humain) : un
-commentaire hors français, anglais et arabe est « hors périmètre » ; un texte répété au moins 5
-fois est « répétitif » ; un ton sous 0,55 de confiance est « incertain » et sort du baromètre. Les
-commandes qui suppriment des données (purge, reconstruction, suppression d'un événement) refusent
-une base réelle sans l'option \texttt{--autoriser-base-reelle}, donnée par une personne après une
-sauvegarde.
+\textbf{Scénario dégradé} (abstention, demande de précision ou passage à un humain) : inchangé ;
+une vidéo fermée est signalée, une langue non traitée est comptée à part. Le modèle choisi traite
+le français et l'anglais ; l'arabe reste hors périmètre à ce stade.
 
 \begin{tabularx}{\linewidth}{@{}P{0.7cm}LP{2.6cm}P{2.3cm}P{3.6cm}@{}}
 \toprule
-\textbf{N\textsuperscript{o}} & \textbf{Fonctionnalité du MVP} & \textbf{Responsable} & \textbf{État} & \textbf{Preuve} \\
+\textbf{N\textsuperscript{o}} & \textbf{Travail de la semaine} & \textbf{Responsable} & \textbf{État} & \textbf{Preuve} \\
 \midrule
-1 & Événements, vidéos, import et analyse depuis l'interface & Aymen Ichqarrane & fait & \texttt{pipeline/analyse.py}, \texttt{EventsPage.jsx} \\
-2 & Datalake bronze, silver, gold sans texte, purge à 30 jours & Ihssane Moutchou & fait & \texttt{pipeline/gold.py}, \texttt{pipeline/purge.py}, \texttt{test\_gold.py} \\
-3 & Langue (dont l'arabe), répétitions, ton, thèmes, termes, entités & Ihssane Moutchou & fait & \texttt{backend/app/services/} \\
-4 & Tableau de bord lu depuis le gold & Aymen Ichqarrane & fait & \texttt{GET /events/\{id\}/dashboard} \\
-5 & Évaluation et annotation à l'aveugle & Ihssane Moutchou & fait (v1), partiel (humaine) & \texttt{evaluation/evaluer.py}, page Annoter \\
+1 & État de l'art : lexiques et modèles pré-entraînés & binôme & fait & rapport, section « État de l'art court » \\
+2 & Modèle de ton : \texttt{cardiffnlp/twitter-xlm-roberta-base-sentiment} & binôme & fait & \texttt{docs/cadrage.md}, section « Stack » \\
+3 & Thèmes : liste fermée et \texttt{paraphrase-multilingual-MiniLM-L12-v2} & binôme & fait & cadrage, sections « Valeur ajoutée » et « Stack » \\
+4 & Stack et datalake bronze, silver, gold & binôme & fait & cadrage, sections « Stack » et « Pipeline et datalake » \\
+5 & Licence du modèle de ton & binôme & partiel & non déclarée sur la fiche du modèle : question posée \\
 \bottomrule
 \end{tabularx}
 
 \textbf{Le périmètre a-t-il changé depuis la fiche de cadrage ?}\\
-\mbox{\coche~oui : l'arabe en écriture arabe est analysé ; l'arabizi reste hors périmètre}
+\mbox{\coche~non : la fiche de cadrage est prévue en semaine 3}
 
 % ---------------------------------------------------------------------
 \section{Contenu du livrable L2}
@@ -172,93 +166,66 @@ Cochez l'état de chaque élément et donnez la preuve. Un élément « partiel 
 \toprule
 \textbf{Élément attendu} & \textbf{Fait} & \textbf{Partiel} & \textbf{Non fait} & \textbf{Preuve (lien, commande, capture)} \\
 \midrule
-Scénario principal complet, sans simulation sur le chemin principal & \coche & \case & \case & 4 matchs réels ; générateur synthétique retiré (\texttt{21ddacc}) \\
-Au moins deux outils réels appelés par l'agent & \case & \coche & \case & pas d'agent conversationnel : la chaîne appelle l'API YouTube, le modèle de ton et le modèle de thèmes \\
-Garde-fous actifs : abstention ou escalade, action sensible simulée ou validée par un humain & \coche & \case & \case & classes incertain et hors périmètre ; refus sur base réelle ; garde-fou du modèle \\
-API FastAPI : \texttt{/health} et un \emph{endpoint} métier & \coche & \case & \case & \texttt{/health}, \texttt{/events/\{id\}/dashboard} \\
-Tests \texttt{pytest} qui passent & \coche & \case & \case & 42 / 42 au commit ; 82 / 82 au 19/12 \\
-CI verte sur la branche principale & \case & \case & \coche & aucun workflow à ce stade \\
-\texttt{Dockerfile} qui se construit & \coche & \case & \case & build en ligne et hors ligne (\texttt{8e8befe}) \\
-Jeu de test porté à 20 cas & \coche & \case & \case & 180 cas, 60 par langue, annotés automatiquement \\
-Premier score mesuré sur le jeu de test & \coche & \case & \case & \texttt{docs/evaluation/resultats\_v1.md} \\
-Trois échecs analysés & \coche & \case & \case & Voir section \ref{sec:echecs} \\
+État de l'art court, avec ses limites & \coche & \case & \case & \texttt{docs/rapport/sections/etat\_art.tex} \\
+Baseline mesurable choisie & \coche & \case & \case & lexique et emojis : si le modèle ne fait pas mieux, il n'apporte rien \\
+Modèles nommés, avec leurs langues & \coche & \case & \case & XLM-R (ton), MiniLM multilingue (thèmes) \\
+Licences vérifiées & \case & \coche & \case & MiniLM sous Apache-2.0 ; licence du modèle de ton non déclarée \\
+Stack et stockage choisis & \coche & \case & \case & un outil par besoin, ni Kafka ni Spark \\
+Code & \case & \case & \coche & non prévu : semaine de conception \\
 \bottomrule
 \end{tabularx}
 
-Ce qui manque, en une phrase : l'intégration continue, le Laboratoire, l'alerte, et une
-annotation humaine du jeu d'entraînement.
+Ce qui manque, en une phrase : la licence du modèle de ton, et la fiche de cadrage qui réunit ces
+choix, prévue en semaine 3.
 
 % ---------------------------------------------------------------------
 \section{Démonstration reproductible}
 
-\textbf{Commandes pour reproduire la démonstration} à partir d'un clone du dépôt :
-
-\begin{tcolorbox}[colback=white,colframe=encre!40,boxrule=0.4pt,arc=1mm,
-  left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small\ttfamily]
-git clone \Depot\\
-cd mioevents \&\& cp .env.example .env \ \ \# remplir les trois variables\\
-docker compose up -d --build\\
-docker compose exec backend python -m app.pipeline.run --evenement <id>\\
-cd backend \&\& pip install -r requirements.txt \&\& pytest
-\end{tcolorbox}
-
-Évaluation du modèle sur le jeu de test (pile Docker allumée, sous Windows avec Git Bash) :
-
-\begin{tcolorbox}[colback=white,colframe=encre!40,boxrule=0.4pt,arc=1mm,
-  left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small\ttfamily]
-MSYS\_NO\_PATHCONV=1 docker compose run --rm -v "\$(pwd -W)/evaluation:/app/evaluation:ro"
-backend python /app/evaluation/evaluer.py
-\end{tcolorbox}
+Pas de démonstration logicielle cette semaine : le dépôt est créé le 08/12/2026. Les choix sont
+écrits pour pouvoir être relus et contestés : un outil par besoin, avec sa raison.
 
 \needspace{3.5cm}
-\textbf{Un exemple réel} tiré du jeu de test :
+\textbf{Un exemple} de choix argumenté :
 
 \begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
 \toprule
-Entrée & les 60 commentaires anglais du jeu de test (aucun texte n'est recopié ici : règle des 30 jours) \\
-Résultat obtenu & Macro-F1 0,762 contre 0,350 pour la baseline ; 5 \% de fautes graves \\
-Outils appelés & détection de langue $\to$ modèle de ton XLM-R $\to$ comparaison à \texttt{ton\_final} \\
-Durée de la réponse & non mesurée cette semaine \\
+Entrée & quelques milliers de commentaires par match, sur une seule machine \\
+Résultat obtenu & fichiers JSONL et Parquet en bronze, silver et gold ; pas de Kafka ni de Spark, que ce volume ne justifie pas \\
+Outils appelés & aucun cette semaine \\
+Durée de la réponse & non applicable \\
 \bottomrule
 \end{tabularx}
 
 % ---------------------------------------------------------------------
 \section{Résultats mesurés}\label{sec:resultats}
 
-Reprenez les critères de réussite de la fiche de cadrage (rubrique F). Les valeurs sont mesurées,
-pas estimées.
+Aucune mesure cette semaine : les modèles n'ont pas encore tourné sur des commentaires réels. Le
+protocole d'évaluation sera écrit dans la fiche de cadrage.
 
 \begin{tabularx}{\linewidth}{@{}LP{2.2cm}P{2.6cm}P{4.4cm}@{}}
 \toprule
 \textbf{Indicateur} & \textbf{Cible} & \textbf{Valeur mesurée} & \textbf{Méthode de mesure} \\
 \midrule
-Macro-F1 modèle, français & $>$ baseline (0,415) & \textbf{0,471} & \texttt{evaluer.py}, 60 cas, 16/12 \\
-Macro-F1 modèle, anglais & $>$ baseline (0,350) & \textbf{0,762} & même script, 60 cas \\
-Macro-F1 modèle, arabe & $>$ baseline (0,279) & \textbf{0,508} & même script, 60 cas \\
-Fautes graves (positif lu négatif, ou l'inverse) & le moins possible & \textbf{11,7 \%} (fr 20 \%, en 5 \%, ar 10 \%) & \texttt{evaluer.py}, 180 cas \\
-Accord entre les deux annotateurs & mesuré & \textbf{0,792} (86,1 \% d'accord brut) & kappa de Cohen, 180 cas \\
-Précision au seuil 0,55 & justifier le seuil & \textbf{0,662}, couverture 73,9 \% & courbe confiance / précision \\
-Tests automatisés & tous verts & \textbf{42 / 42} ; 82 / 82 au 19/12 & \texttt{pytest}, relancé le 24/12 au commit \texttt{09c88d9} \\
-Chiffres identiques après purge totale & 0 écart & \textbf{vérifié} & copie complète de la base et des données, 4 tableaux de bord comparés \\
+Macro-F1 du modèle, par langue & supérieur à la baseline & non mesuré & à définir dans le cadrage \\
+Macro-F1 de la baseline lexique & référence & non mesuré & même protocole \\
 \bottomrule
 \end{tabularx}
 
-\textbf{Jeu de test :} 180 cas exécutés (60 français, 60 anglais, 60 arabes), annotés
-automatiquement par deux modèles de langue à l'aveugle et arbitrés sur les 25 désaccords : ce ne
-sont pas des annotations humaines. Un contrôle humain de 20 lignes est préparé.
-\textbf{Cas réussis :} le ton prédit égale \texttt{ton\_final} sur 66,2 \% des 133 cas gardés au
-seuil 0,55.
+\textbf{Jeu de test :} non constitué. \textbf{Cas réussis :} non applicable.
 
 % ---------------------------------------------------------------------
 \section{Analyse de trois échecs}\label{sec:echecs}
 
+Pas de code, donc pas d'échec d'exécution : voici trois options étudiées et non retenues, avec leur
+raison.
+
 \begin{tabularx}{\linewidth}{@{}P{2.6cm}P{2.4cm}P{2.4cm}LP{2.6cm}@{}}
 \toprule
-\textbf{Cas (entrée)} & \textbf{Attendu} & \textbf{Obtenu} & \textbf{Cause probable} & \textbf{Correction prévue} \\
+\textbf{Option (entrée)} & \textbf{Attendu} & \textbf{Obtenu} & \textbf{Cause} & \textbf{Décision} \\
 \midrule
-Commentaires français du jeu de test & Macro-F1 proche de l'anglais & 0,471 ; 20 \% de fautes graves & argot du football et ironie (23 lignes ironiques sur 180), lus au premier degré & annotation humaine et ajustement du modèle, accepté seulement s'il réduit les fautes graves \\
-Purge simulée avec 0 jour & tous les textes purgés & rien n'est purgé & \texttt{days or PURGE\_DAYS} transforme 0 en 30 & test \texttt{0 jour n'est pas 30} ; corrigé \\
-Import dont le gold est refusé & bronze, silver et base cohérents & transaction annulée, fichiers déjà écrits & le gold était écrit dans la même transaction que l'import & gold écrit dans une session séparée, après validation ; corrigé \\
+Lexique seul pour le ton & ton fiable & ironie, négation et argot manqués & un mot isolé ne dit pas le sens de la phrase & gardé comme baseline, pas comme méthode \\
+Regroupement KMeans comme thèmes de l'interface & sujets trouvés seuls & groupes instables d'un match à l'autre & aucune liste écrite à l'avance & liste fermée dans l'interface, KMeans en exploration \\
+Modèle spécialisé français (CamemBERT) & meilleur sur le français & choix et licence non vérifiés & un modèle par langue multiplie les poids & mis en bonus : comparaison sur le français seulement \\
 \bottomrule
 \end{tabularx}
 
@@ -269,15 +236,11 @@ Import dont le gold est refusé & bronze, silver et base cohérents & transactio
 \toprule
 \textbf{Prévu pour la semaine 2} & \textbf{Réalisé} & \textbf{Écart et cause} \\
 \midrule
-Deux autres matchs, dont des commentaires arabes & trois matchs ajoutés (15/12 et 18/12) & aucun \\
-Arabe dans le périmètre & fait (\texttt{3be57af}), arabizi corrigé le 19/12 & aucun \\
-Échantillon de 180 commentaires annoté & fait le 16/12, annotation automatique & pas d'annotateur humain disponible à temps \\
-Premier Macro-F1 par langue & fait le 16/12 & aucun \\
-Commande unique et protections des bases & fait (\texttt{6f359c6}, \texttt{3bf98bb}, \texttt{d8a8c27}) & aucun \\
-Rapport LaTeX et cadrage cohérent & fait (\texttt{56ff09e}, \texttt{21ddacc}) & aucun \\
-Gold conforme à la règle des 30 jours & fait le 19/12, non prévu au départ & ajouté : l'ancien gold (export JSON) ne gardait pas les chiffres après la purge \\
-Analyse et annotation depuis l'interface & faites le 19/12, non prévues au départ & ajoutées pour l'ajustement du modèle \\
-Laboratoire et alerte & non faits & reportés en semaine 3 \\
+État de l'art court & fait & aucun \\
+Modèle de ton & fait : XLM-R multilingue & licence à confirmer \\
+Méthode des thèmes & fait : liste fermée par similarité & aucun \\
+Stack et stockage & fait & aucun \\
+Règles développeur de YouTube & lues & amendement sur les métriques dérivées à accepter avant la démo \\
 \bottomrule
 \end{tabularx}
 
@@ -287,11 +250,9 @@ Laboratoire et alerte & non faits & reportés en semaine 3 \\
 \toprule
 \textbf{Difficulté ou risque} & \textbf{Gravité} & \textbf{Parade appliquée ou prévue} \\
 \midrule
-Textes YouTube supprimés au bout de 30 jours & haute & gold d'agrégats sans texte, partitions figées après la purge \\
-Annotations perdues avec les textes & haute & entraîner avant la purge du premier match (08/01/2027) \\
-Fautes graves en français & haute & garde-fou : un modèle n'est accepté que s'il en fait moins \\
-Commandes destructrices sur la vraie base & moyenne & refus sans \texttt{--autoriser-base-reelle}, scripts de sauvegarde \\
-Build sans réseau le jour de la démo & faible & roues Python téléchargées et vérifiées par empreinte \\
+Modèles lourds sur processeur, sans GPU & moyenne & traitement par lots ; modèles téléchargés la veille dans un volume Docker \\
+Le modèle mesure le ton du texte, pas l'avis envers un club & moyenne & l'interface dira « ton des commentaires » \\
+Licence du modèle de ton non déclarée & moyenne & question à l'enseignant \\
 \bottomrule
 \end{tabularx}
 
@@ -304,46 +265,35 @@ Le contenu de ce tableau doit correspondre à l'historique du dépôt.
 \toprule
 \textbf{Membre} & \textbf{Travail réalisé cette semaine} & \textbf{Commits et PR (liens)} & \textbf{Part estimée} \\
 \midrule
-Ihssane Moutchou & ajout de l'arabe, couche gold sans texte, purge à 30 jours, échantillon d'évaluation et premier Macro-F1 par langue & machine commune ; commits sur le compte \texttt{aymenichqa} & 50 \% \\
-Aymen Ichqarrane & commande unique du pipeline, protections des bases réelles, Docker hors ligne, analyse depuis l'interface, tableau de bord lu depuis le gold, rapport & 16 commits, \texttt{4ffece8} \dots{} \texttt{09c88d9} & 50 \% \\
+Ihssane Moutchou & état de l'art du sentiment et des thèmes, choix des deux modèles, baseline lexique & aucun commit (pas de dépôt) & 50 \% \\
+Aymen Ichqarrane & choix de la stack (API, interface, base, Docker), organisation du datalake, règles de YouTube & aucun commit (pas de dépôt) & 50 \% \\
 \bottomrule
 \end{tabularx}
 
 \textbf{Fonctionnement de l'équipe cette semaine} (réunions tenues, revue des \emph{pull requests},
-désaccords éventuels) : même organisation que la semaine 1, un point en début de séance et une
-relecture croisée avant chaque commit. Le désaccord de la semaine a porté sur la purge : une purge
-lancée avec 0 jour aurait vidé la base réelle. Décision commune : refuser toute commande
-destructrice sur la vraie base sans option explicite, et écrire des scripts de sauvegarde. Les
-commits sont tous sur le compte \texttt{aymenichqa} (machine commune), directement sur
-\texttt{main}, sans \emph{pull request}. Le travail des 16 au 19/12 est resté dans l'arbre de
-travail et n'a été versionné que le 25/12 : c'est un écart de méthode, à corriger par des commits par thème.
+désaccords éventuels) : même organisation, sur la machine commune. Discussion de la semaine : faut-il
+un modèle par langue ou un seul modèle multilingue ? Décision commune : un seul modèle multilingue,
+plus simple à déployer, et un modèle français seulement en comparaison, si le temps le permet.
 
 % ---------------------------------------------------------------------
 \section{Plan de la semaine 3}\label{sec:plan}
-
-Rappel : la semaine 3 sert à mesurer, corriger, documenter et préparer la soutenance, pas à ajouter
-des fonctionnalités. Le code est gelé 48 heures avant la soutenance.
 
 \begin{tabularx}{\linewidth}{@{}LP{2.6cm}P{2.2cm}L@{}}
 \toprule
 \textbf{Tâche} & \textbf{Responsable} & \textbf{Échéance} & \textbf{Critère de « terminé »} \\
 \midrule
-Laboratoire (texte tapé, chaque étape visible) & A. Ichqarrane & 24/12/2026 & \texttt{POST /lab} et page testés \\
-Moment le plus négatif expliqué et alerte & A. Ichqarrane & 24/12/2026 & règle 40 \% sur 20 sûrs, depuis le gold \\
-Intégration continue & A. Ichqarrane & 24/12/2026 & workflow vert sur \texttt{main} \\
-Audit, nettoyage et documentation & binôme & 24/12/2026 & README, cadrage et méthodologie sans contradiction \\
-Annotation humaine du jeu d'entraînement & binôme & 07/01/2027 & 300 commentaires retenus \\
-Contrôle humain de 20 lignes du jeu de test & I. Moutchou & 28/12/2026 & accord et kappa publiés \\
+Périmètre : socle, bonus, hors projet & binôme & 06/12/2026 & trois colonnes, sans recouvrement \\
+Modèle de données : événement, vidéo, commentaire & binôme & 06/12/2026 & tables et identifiant d'un événement fixés \\
+Écrans et indicateurs & binôme & 06/12/2026 & chaque page répond à une question \\
+Plan de réalisation et ordre de retrait des fonctions & binôme & 06/12/2026 & un critère de « terminé » par jour \\
+Protocole d'évaluation & binôme & 06/12/2026 & Macro-F1 par langue contre la baseline \\
 \bottomrule
 \end{tabularx}
 
-Les responsables sont ceux des rôles du binôme (section 1).
-
 \textbf{Modification de périmètre demandée :} aucune.
 
-\textbf{Question ou demande à l'enseignant :} le jeu de test v1 est annoté automatiquement, et le
-jeu d'entraînement le sera à la main par le binôme : cette répartition vous convient-elle, avec un
-contrôle humain de 20 lignes du jeu de test ?
+\textbf{Question ou demande à l'enseignant :} la licence du modèle de ton n'est pas déclarée sur sa
+fiche : son usage dans un projet de cours est-il acceptable ?
 
 % ---------------------------------------------------------------------
 \section{Déclaration de l'équipe}
@@ -364,13 +314,6 @@ Aymen Ichqarrane & \DateRemise & \\[10pt]
 \appendix
 \section*{Annexes (hors limite de pages)}
 
-Insérez ici, avec une légende pour chacune : la sortie de \texttt{evaluer.py}, une capture du
-tableau de bord d'un match, la page Annoter.
-
-% Exemple d'insertion d'une capture (ajoutez \usepackage{graphicx} dans le préambule) :
-% \begin{center}
-%   \includegraphics[width=0.9\linewidth]{figures/evaluation-v1.png}\\
-%   {\small Figure A1 : sortie du script d'évaluation sur le jeu de test v1.}
-% \end{center}
+Insérez ici, avec une légende, les documents de la semaine : l'état de l'art du rapport et la section « Stack » de la fiche de cadrage.
 
 \end{document}

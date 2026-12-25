@@ -1,0 +1,360 @@
+%  !TEX program = pdflatex
+% ======================================================================
+%  PFA : compte rendu d'avancement, fin de la semaine 4 (livrable L4)
+%  Module : Développement et déploiement d'applications intelligentes
+%
+%  Document rempli pour l'état réel du projet Mioevents au 13/12/2026,
+%  rédigé le 24/12/2026 à partir de l'historique Git (commit 9f3b627).
+%  Compiler avec pdflatex (deux passes) puis déposer le PDF sous
+%  docs/comptes-rendus/semaine4.pdf
+% ======================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{french.ldf}{%
+  \usepackage[french]{babel}\frenchsetup{StandardLists=true}}{}
+\usepackage[margin=2.2cm,headheight=15pt]{geometry}
+\usepackage{xcolor}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{amssymb}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+%  Informations de l'équipe
+% ---------------------------------------------------------------------
+\newcommand{\NomCourt}{Mioevents}
+\newcommand{\NumProjet}{« hors catalogue »}
+\newcommand{\IntituleProjet}{Plateforme de Social Listening et d'analyse de sentiments pour les événements de football}
+\newcommand{\Depot}{https://github.com/aymenichqa/mioevents}
+\newcommand{\CommitRef}{commit \texttt{9f3b627} du 11/12/2026, 9 commits, 65 fichiers suivis, poussé sur \texttt{origin/main}}
+\newcommand{\DateEtat}{13/12/2026}
+\newcommand{\DateRemise}{24/12/2026}
+\newcommand{\Coordinateur}{Aymen Ichqarrane}
+
+% Les consignes sont masquées pour la remise finale
+\newif\ifconsignes
+\consignesfalse
+
+% ---------------------------------------------------------------------
+%  Mise en forme
+% ---------------------------------------------------------------------
+\definecolor{encre}{HTML}{12343B}
+\definecolor{accent}{HTML}{0F766E}
+\definecolor{fond}{HTML}{EAF3F2}
+\definecolor{aremplir}{HTML}{B45309}
+
+\newcommand{\zone}[1]{\textcolor{aremplir}{\itshape #1}}
+\newcommand{\case}{$\square$}
+\newcommand{\coche}{$\boxtimes$}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.35}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{nosep,leftmargin=1.4em}
+
+\titleformat{\section}{\large\bfseries\color{encre}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{encre} PFA, compte rendu d'avancement, semaine 4}
+\fancyhead[R]{\small\color{encre}\NomCourt}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{consigne}{colback=fond,colframe=fond,boxrule=0pt,arc=2mm,
+  left=3mm,right=3mm,top=2mm,bottom=2mm,fontupper=\small}
+
+\hypersetup{pdftitle={PFA, compte rendu d'avancement, semaine 4},pdfauthor={\NomCourt}}
+
+% ======================================================================
+\begin{document}
+
+\begin{center}
+  {\small\color{accent}\bfseries Développement et déploiement d'applications intelligentes}\\[4pt]
+  {\LARGE\bfseries\color{encre} Compte rendu d'avancement du PFA}\\[4pt]
+  {\large\color{encre} Fin de la semaine 4 : livrable L4, « premier prototype de bout en bout »}
+\end{center}
+
+\ifconsignes
+\begin{consigne}
+\textbf{Consignes (à masquer avant la remise avec \texttt{\textbackslash consignesfalse}).}
+Ce compte rendu justifie l'avancement du projet à la fin de la semaine 4.
+\end{consigne}
+\fi
+
+% ---------------------------------------------------------------------
+\section{Identification}
+
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}L@{}}
+\toprule
+Projet & \NumProjet{} : \IntituleProjet \\
+Nom court & \NomCourt \\
+Dépôt GitHub & \url{\Depot} \\
+Version de référence du livrable & \CommitRef \\
+Période couverte & du 07/12/2026 au \DateEtat \\
+Coordinateur & \Coordinateur \\
+Date de remise & \DateRemise{} (compte rendu rédigé après coup, à partir de l'historique du dépôt) \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{tabularx}{\linewidth}{@{}LP{4.2cm}P{4.2cm}@{}}
+\toprule
+\textbf{Membre (nom et prénom)} & \textbf{Compte GitHub} & \textbf{Rôle principal} \\
+\midrule
+Ihssane Moutchou & Ihssanemoutchou & Données, normalisation, NLP (lots A et C) \\
+Aymen Ichqarrane & aymenichqa & Backend, API, intégration, démonstration (lots B et C) \\
+\bottomrule
+\end{tabularx}
+
+Binôme de deux membres.
+
+% ---------------------------------------------------------------------
+\section{Synthèse de l'avancement}
+
+\textbf{État global à la fin de la semaine 4 :}\\
+\mbox{\coche~conforme au planning, avec deux fonctions reportées (Laboratoire et alerte)}
+
+\textbf{En cinq lignes au plus :} en quatre jours de travail, Mioevents est passé d'un
+squelette FastAPI à une chaîne complète sur des données réelles : un match (Barcelone --
+Manchester City) et ses trois vidéos sont importés par l'API YouTube Data v3, stockés en bronze
+(JSONL) puis en silver (Parquet), analysés (langue, répétitions, ton, incertitude, thèmes, termes,
+joueurs cités) et affichés dans un tableau de bord React. Les 35 tests passent. Le risque principal
+est l'évaluation : aucun score n'est encore mesuré, faute d'échantillon annoté.
+
+% ---------------------------------------------------------------------
+\needspace{7cm}
+\section{Rappel du périmètre validé}
+
+\textbf{Scénario principal} (une entrée, un résultat visible) : on crée l'événement d'un match, on
+lui ajoute deux ou trois vidéos YouTube, on lance l'import ; les commentaires passent par le bronze
+et le silver, reçoivent une langue, un ton et un thème, puis le tableau de bord affiche le
+baromètre, l'évolution heure par heure, les thèmes et la comparaison des vidéos.
+
+\textbf{Scénario dégradé} (abstention, demande de précision ou passage à un humain) : un
+commentaire dans une langue autre que le français ou l'anglais est compté « hors périmètre » sans
+être analysé ; un texte répété au moins 5 fois dans une vidéo est marqué « répétitif » ; un ton dont
+le score reste sous 0,55 est « incertain » et ne compte pas dans le baromètre. Une vidéo dont les
+commentaires sont fermés passe au statut « indisponible » sans bloquer les autres.
+
+\begin{tabularx}{\linewidth}{@{}P{0.7cm}LP{2.6cm}P{2.3cm}P{3.6cm}@{}}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Fonctionnalité du MVP} & \textbf{Responsable} & \textbf{État} & \textbf{Preuve} \\
+\midrule
+1 & Événements et vidéos (\texttt{POST/GET /events}, \texttt{POST /events/\{id\}/videos}) & Aymen Ichqarrane & fait & \texttt{backend/app/api/routes.py}, \texttt{tests/test\_api.py} \\
+2 & Import YouTube réel, bronze et silver & Ihssane Moutchou & fait & \texttt{services/youtube.py}, \texttt{pipeline/bronze.py}, \texttt{pipeline/silver.py} \\
+3 & Langue, répétitions, ton, incertitude, thèmes, termes, entités & Ihssane Moutchou & fait & \texttt{backend/app/services/}, \texttt{tests/test\_sentiment.py} \\
+4 & Statistiques et tableau de bord React & Aymen Ichqarrane & fait & \texttt{GET /events/\{id\}/dashboard}, \texttt{DashboardPage.jsx} \\
+5 & Laboratoire et alerte de pic & Aymen Ichqarrane & non fait & reportés en semaine 5 \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Le périmètre a-t-il changé depuis la fiche de cadrage ?}\\
+\mbox{\coche~non}
+
+% ---------------------------------------------------------------------
+\section{Contenu du livrable L4}
+
+Cochez l'état de chaque élément et donnez la preuve. Un élément « partiel » précise ce qui manque.
+
+\begin{tabularx}{\linewidth}{@{}LP{0.9cm}P{1.4cm}P{1.3cm}P{4.2cm}@{}}
+\toprule
+\textbf{Élément attendu} & \textbf{Fait} & \textbf{Partiel} & \textbf{Non fait} & \textbf{Preuve (lien, commande, capture)} \\
+\midrule
+Scénario principal complet, sans simulation sur le chemin principal & \coche & \case & \case & Import réel de 3 vidéos le 09/12/2026 \\
+Données réelles, sans identité d'auteur & \coche & \case & \case & \texttt{test\_bronze\_sans\_auteur} \\
+API FastAPI : \texttt{/health} et un \emph{endpoint} métier & \coche & \case & \case & \texttt{/health}, \texttt{/events/\{id\}/dashboard} \\
+Accès protégé par une clé & \coche & \case & \case & en-tête \texttt{x-api-key}, \texttt{check\_key} \\
+Tests \texttt{pytest} qui passent & \coche & \case & \case & 35 / 35 au commit \texttt{9f3b627} \\
+\texttt{Dockerfile} et \texttt{docker-compose} qui se construisent & \coche & \case & \case & base, API et interface : \texttt{docker compose up -d --build} \\
+CI verte sur la branche principale & \case & \case & \coche & aucun workflow à ce stade \\
+Script d'évaluation (Macro-F1, baseline) & \case & \coche & \case & \texttt{evaluation/evaluer.py} écrit, échantillon non annoté \\
+Premier score mesuré & \case & \case & \coche & annotation à faire \\
+Trois échecs analysés & \coche & \case & \case & Voir section \ref{sec:echecs} \\
+\bottomrule
+\end{tabularx}
+
+Ce qui manque, en une phrase : un échantillon annoté pour mesurer le modèle, le Laboratoire,
+l'alerte et l'intégration continue.
+
+% ---------------------------------------------------------------------
+\section{Démonstration reproductible}
+
+\textbf{Commandes pour reproduire la démonstration} à partir d'un clone du dépôt :
+
+\begin{tcolorbox}[colback=white,colframe=encre!40,boxrule=0.4pt,arc=1mm,
+  left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\small\ttfamily]
+git clone \Depot\\
+cd mioevents \&\& git checkout 9f3b627\\
+cp .env.example .env \ \ \# remplir DB\_PASSWORD, APP\_API\_KEY, YOUTUBE\_API\_KEY\\
+docker compose up -d --build\\
+cd backend \&\& pip install -r requirements.txt \&\& pytest
+\end{tcolorbox}
+
+Interface sur \texttt{http://localhost:8090}, API documentée sur \texttt{http://localhost:8000/docs}.
+
+\needspace{3.5cm}
+\textbf{Un exemple réel} du tableau de bord du premier match :
+
+\begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
+\toprule
+Entrée & les trois vidéos YouTube de Barcelone -- Manchester City (résumé, réactions, conférence) \\
+Résultat obtenu & 471 commentaires importés, 324 analysés, 244 sûrs ; baromètre +20,9 ; 35,7 \% de négatif parmi les sûrs \\
+Outils appelés & API YouTube Data v3 $\to$ détection de langue $\to$ modèle de ton XLM-R $\to$ modèle de thèmes MiniLM \\
+Durée de la réponse & non mesurée cette semaine \\
+\bottomrule
+\end{tabularx}
+
+Les chiffres de cet exemple sont ceux du gold du match au 24/12/2026, avec le même modèle et le
+même seuil. Ils peuvent différer de quelques unités de ceux affichés le 13/12 : la détection de
+langue a été corrigée depuis.
+
+% ---------------------------------------------------------------------
+\section{Résultats mesurés}\label{sec:resultats}
+
+Reprenez les critères de réussite de la fiche de cadrage (rubrique F). Les valeurs sont mesurées,
+pas estimées.
+
+\begin{tabularx}{\linewidth}{@{}LP{2.2cm}P{2.6cm}P{4.4cm}@{}}
+\toprule
+\textbf{Indicateur} & \textbf{Cible} & \textbf{Valeur mesurée} & \textbf{Méthode de mesure} \\
+\midrule
+Macro-F1 du modèle, par langue & supérieur à la baseline & non mesuré & \texttt{evaluation/evaluer.py}, échantillon à annoter \\
+Macro-F1 de la baseline lexique et emojis & référence & non mesuré & même script \\
+Tests automatisés & tous verts & \textbf{35 / 35} & \texttt{pytest} au commit \texttt{9f3b627}, relancé le 24/12/2026 \\
+Import sans doublon & 0 doublon & \textbf{vérifié} & \texttt{test\_silver\_dedoublonne} \\
+Aucun nom d'auteur stocké & 0 champ auteur & \textbf{vérifié} & \texttt{test\_bronze\_sans\_auteur} \\
+Commentaires incertains (score $<$ 0,55) & mesurés à part & \textbf{80 sur 324} & tableau de bord du premier match \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Jeu de test :} pas encore constitué ; le tirage de 60 commentaires par langue est
+écrit (\texttt{services/annotation.py}, aujourd'hui \texttt{services/echantillon.py}). \textbf{Cas réussis :} non applicable.
+
+% ---------------------------------------------------------------------
+\section{Analyse de trois échecs}\label{sec:echecs}
+
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}P{2.4cm}P{2.4cm}LP{2.6cm}@{}}
+\toprule
+\textbf{Cas (entrée)} & \textbf{Attendu} & \textbf{Obtenu} & \textbf{Cause probable} & \textbf{Correction prévue} \\
+\midrule
+Commentaire sur la vie privée d'un joueur & thème « autre » & thème « entraîneur » & seuil de similarité trop bas (0,20) : le thème le plus proche est pris même s'il est loin & seuil porté à 0,30 après mesure de la part d'« autre » ; fait \\
+Commentaires copiés-collés en série & comptés une fois & gonflent le volume et le ton & spam et messages répétés sur les vidéos de réactions & marquage « répétitif » à partir de 5 copies par vidéo ; fait \\
+Ton à faible confiance & exclu du baromètre & compté comme sûr & le modèle donne toujours un ton, même quand il hésite & classe « incertain » sous 0,55, seuil tiré du premier quartile des scores ; fait \\
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\section{Prévu, réalisé, écarts}\label{sec:ecarts}
+
+\begin{tabularx}{\linewidth}{@{}LLL@{}}
+\toprule
+\textbf{Prévu pour la semaine 4} & \textbf{Réalisé} & \textbf{Écart et cause} \\
+\midrule
+Dépôt, événements et vidéos, import, bronze, silver & fait les 08 et 09/12, premier match importé & aucun \\
+Ton, thèmes, API de statistiques & fait les 09 au 11/12 & aucun \\
+Tableau de bord React & fait le 10/12 & aucun \\
+Laboratoire & non fait & priorité donnée à la qualité des comptes (incertitude, répétitions) \\
+Alerte de pic & non fait & une alerte n'a de sens qu'avec plusieurs matchs et une règle de volume \\
+Évaluation & script écrit, aucun score & échantillon non annoté \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Difficultés rencontrées et parades :}
+
+\begin{tabularx}{\linewidth}{@{}LP{2.4cm}L@{}}
+\toprule
+\textbf{Difficulté ou risque} & \textbf{Gravité} & \textbf{Parade appliquée ou prévue} \\
+\midrule
+Règle YouTube des 30 jours sur les textes & haute & purge prévue des textes, seuls les agrégats restent \\
+Quota de l'API YouTube & moyenne & 3 pages de 100 commentaires par vidéo, pas de \texttt{search.list} \\
+Pas de GPU & faible & modèles exécutés sur processeur, par lots de 16 \\
+Modèles longs à télécharger & faible & cache dans le volume Docker \texttt{hf\_cache} \\
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\section{Contribution de chaque membre}
+
+Le contenu de ce tableau doit correspondre à l'historique du dépôt.
+
+\begin{tabularx}{\linewidth}{@{}P{3cm}LP{3.4cm}P{1.8cm}@{}}
+\toprule
+\textbf{Membre} & \textbf{Travail réalisé cette semaine} & \textbf{Commits et PR (liens)} & \textbf{Part estimée} \\
+\midrule
+Ihssane Moutchou & import YouTube réel, bronze et silver, détection de langue, répétitions, ton et seuil de confiance, thèmes, termes et entités & machine commune ; commits sur le compte \texttt{aymenichqa} & 50 \% \\
+Aymen Ichqarrane & API des événements et des vidéos, clé d'accès, tableau de bord React, Docker, tests, cadrage et rapport & 9 commits, \texttt{c455a47} \dots{} \texttt{9f3b627} & 50 \% \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Fonctionnement de l'équipe cette semaine} (réunions tenues, revue des \emph{pull requests},
+désaccords éventuels) : le binôme travaille ensemble, sur la même machine. Un point en début de
+séance fixe les tâches de chacun selon les lots ; avant chaque commit, l'autre membre relit le code
+et vérifie que les tests passent. Seul désaccord de la semaine : le seuil de thème à 0,20, jugé trop
+permissif ; il a été tranché par la mesure, avec le passage à 0,30. Comme le travail se fait sur une
+seule machine, les 9 commits sont sur le compte \texttt{aymenichqa}, directement sur \texttt{main},
+sans \emph{pull request}.
+
+% ---------------------------------------------------------------------
+\section{Plan de la semaine 5}\label{sec:plan}
+
+\begin{tabularx}{\linewidth}{@{}LP{2.6cm}P{2.2cm}L@{}}
+\toprule
+\textbf{Tâche} & \textbf{Responsable} & \textbf{Échéance} & \textbf{Critère de « terminé »} \\
+\midrule
+Importer deux autres matchs, dont un avec des commentaires arabes & I. Moutchou & 15/12/2026 & 3 matchs dans le tableau de bord \\
+Ajouter l'arabe au périmètre analysé & I. Moutchou & 15/12/2026 & langue \texttt{ar} analysée, mots vides arabes \\
+Annoter un échantillon de 180 commentaires (60 par langue) & binôme & 16/12/2026 & deux annotations par ligne, accord mesuré \\
+Premier Macro-F1 par langue, modèle contre baseline & I. Moutchou & 16/12/2026 & résultats datés dans \texttt{docs/evaluation} \\
+Commande unique du pipeline et protections des bases réelles & A. Ichqarrane & 15/12/2026 & \texttt{python -m app.pipeline.run} testée \\
+Rapport LaTeX et cadrage sans contradiction & A. Ichqarrane & 15/12/2026 & une information à un seul endroit \\
+\bottomrule
+\end{tabularx}
+
+Les responsables sont ceux des rôles du binôme (section 1).
+
+\textbf{Modification de périmètre demandée :} l'arabe passe du « hors projet » au périmètre
+analysé, parce que les vidéos choisies en contiennent beaucoup.
+
+\textbf{Question ou demande à l'enseignant :} la licence du modèle de ton n'est pas déclarée sur sa
+fiche : son usage dans un projet de cours est-il acceptable ?
+
+% ---------------------------------------------------------------------
+\section{Déclaration de l'équipe}
+
+Nous certifions que ce compte rendu décrit l'état réel du projet à la date indiquée et que la
+répartition du travail indiquée est exacte.
+
+\begin{tabularx}{\linewidth}{@{}LP{3cm}P{5cm}@{}}
+\toprule
+\textbf{Membre} & \textbf{Date} & \textbf{Signature} \\
+\midrule
+Ihssane Moutchou & \DateRemise & \\[10pt]
+Aymen Ichqarrane & \DateRemise & \\[10pt]
+\bottomrule
+\end{tabularx}
+
+% ---------------------------------------------------------------------
+\appendix
+\section*{Annexes (hors limite de pages)}
+
+Insérez ici, avec une légende pour chacune : une capture du tableau de bord du premier match et la
+sortie de \texttt{pytest}.
+
+% Exemple d'insertion d'une capture (ajoutez \usepackage{graphicx} dans le préambule) :
+% \begin{center}
+%   \includegraphics[width=0.9\linewidth]{figures/tableau-de-bord.png}\\
+%   {\small Figure A1 : tableau de bord du premier match.}
+% \end{center}
+
+\end{document}

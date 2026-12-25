@@ -10,69 +10,19 @@ import {
   YAxis,
 } from "recharts";
 
+import {
+  COULEURS_TON,
+  FUSEAU_DEFAUT,
+  STYLE_BULLE,
+  depuis,
+  heureCourte,
+  heureLongue,
+  nomFuseau,
+  nombre,
+  part,
+} from "../affichage.js";
 import { getJson } from "../api.js";
-
-const COULEURS = {
-  positif: "#4f8a6b",
-  neutre: "#a99f96",
-  negatif: "#c0553f",
-  incertain: "#dcd3c8",
-};
-const STYLE_BULLE = {
-  background: "#fffdf9",
-  border: "1px solid #e7ded2",
-  borderRadius: 10,
-  fontSize: 13,
-  color: "#2b2335",
-};
-const TYPES = {
-  resume: "Résumé",
-  reactions: "Réactions",
-  conference: "Conférence",
-  rediffusion: "Rediffusion",
-  autre: "Autre",
-};
-const FUSEAU_DEFAUT = "Europe/Paris";
-
-function depuis(iso) {
-  if (!iso) return "date inconnue";
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  const heures = Math.round(minutes / 60);
-  if (heures < 48) return `il y a ${heures} h`;
-  return `il y a ${Math.round(heures / 24)} jours`;
-}
-
-function heureCourte(iso, fuseau) {
-  return new Date(iso).toLocaleTimeString("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: fuseau,
-  });
-}
-
-function heureLongue(iso, fuseau) {
-  const date = new Date(iso);
-  const jour = date.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    timeZone: fuseau,
-  });
-  return `${jour} ${heureCourte(iso, fuseau)}`;
-}
-
-function nomFuseau(fuseau) {
-  return fuseau === "Europe/Paris" ? "heure de Paris" : `fuseau ${fuseau}`;
-}
-
-const NOMS_THEMES = {
-  arbitrage: "l'arbitrage",
-  entraineur: "l'entraîneur",
-  joueurs: "les joueurs",
-  tactique: "la tactique",
-  diffusion: "la diffusion",
-};
+import { THEMES, THEMES_EN_PHRASE, libelleType } from "../libelles.js";
 
 function PicNegatif({ pic, fuseau }) {
   if (!pic) return null;
@@ -104,7 +54,7 @@ function PicNegatif({ pic, fuseau }) {
         {nomFuseau(fuseau)}), <strong>{nombre(tranche.part_negatif)} %</strong> des{" "}
         {tranche.surs} commentaires sûrs sont négatifs
         {tranche.theme
-          ? `. Sujet principal : ${NOMS_THEMES[tranche.theme.nom] || tranche.theme.nom} (${
+          ? `. Sujet principal : ${THEMES_EN_PHRASE[tranche.theme.nom] || tranche.theme.nom} (${
               tranche.theme.negatifs
             } négatifs sur ${tranche.theme.sur})`
           : ""}
@@ -151,15 +101,6 @@ function PicNegatif({ pic, fuseau }) {
       </p>
     </section>
   );
-}
-
-function part(compte, total) {
-  if (!total) return "0 %";
-  return `${Math.round((100 * compte) / total)} %`;
-}
-
-function nombre(valeur) {
-  return Number(valeur).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 }
 
 function Indicateur({ titre, valeur, unite, aide }) {
@@ -336,15 +277,6 @@ function TableauEntites({ entites }) {
   );
 }
 
-const CLES_THEMES = {
-  arbitrage: "Arbitrage",
-  entraineur: "Entraîneur",
-  joueurs: "Joueurs",
-  tactique: "Tactique",
-  diffusion: "Diffusion",
-  autre: "Autre",
-};
-
 export default function DashboardPage({ apiKey, eventId }) {
   const [donnees, setDonnees] = useState(null);
   const [etat, setEtat] = useState("chargement");
@@ -514,28 +446,28 @@ export default function DashboardPage({ apiKey, eventId }) {
                   dataKey="negatif"
                   name="Négatif"
                   stackId="s"
-                  fill={COULEURS.negatif}
+                  fill={COULEURS_TON.negatif}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="neutre"
                   name="Neutre"
                   stackId="s"
-                  fill={COULEURS.neutre}
+                  fill={COULEURS_TON.neutre}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="positif"
                   name="Positif"
                   stackId="s"
-                  fill={COULEURS.positif}
+                  fill={COULEURS_TON.positif}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="incertain"
                   name="Incertain"
                   stackId="s"
-                  fill={COULEURS.incertain}
+                  fill={COULEURS_TON.incertain}
                   isAnimationActive={false}
                 />
               </BarChart>
@@ -651,7 +583,7 @@ export default function DashboardPage({ apiKey, eventId }) {
               <tbody>
                 {themes.themes.map((item) => (
                   <tr key={item.cle}>
-                    <td>{CLES_THEMES[item.cle] || item.cle}</td>
+                    <td>{THEMES[item.cle] || item.cle}</td>
                     <td>{item.commentaires}</td>
                     <td>{item.positif}</td>
                     <td>{item.neutre}</td>
@@ -718,12 +650,12 @@ export default function DashboardPage({ apiKey, eventId }) {
                     <td>
                       {video.titre || video.video_id}
                       <span className="sous etroit">
-                        {TYPES[video.source_type] || video.source_type} ·{" "}
+                        {libelleType(video.source_type)} ·{" "}
                         {video.chaine || "chaîne non renseignée"} · {video.analyses} analysés,{" "}
                         {video.incertains} incertains
                       </span>
                     </td>
-                    <td className="large">{TYPES[video.source_type] || video.source_type}</td>
+                    <td className="large">{libelleType(video.source_type)}</td>
                     <td className="large">{video.chaine || "non renseignée"}</td>
                     <td className="large">{video.analyses}</td>
                     <td>{video.surs}</td>
@@ -750,21 +682,21 @@ export default function DashboardPage({ apiKey, eventId }) {
                   dataKey="negatif"
                   name="Négatif"
                   stackId="v"
-                  fill={COULEURS.negatif}
+                  fill={COULEURS_TON.negatif}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="neutre"
                   name="Neutre"
                   stackId="v"
-                  fill={COULEURS.neutre}
+                  fill={COULEURS_TON.neutre}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="positif"
                   name="Positif"
                   stackId="v"
-                  fill={COULEURS.positif}
+                  fill={COULEURS_TON.positif}
                   isAnimationActive={false}
                 />
               </BarChart>

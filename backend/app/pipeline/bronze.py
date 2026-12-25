@@ -73,8 +73,3 @@ def read_dated_pages(event_id: str, video_id: str) -> list[tuple[date, dict]]:
                 if line.strip():
                     pages.append((day, json.loads(line)))
     return pages
-
-
-def read_pages(event_id: str, video_id: str) -> list[dict]:
-    """Lit toutes les pages bronze d'une vidéo, du plus ancien au plus récent."""
-    return [page for _, page in read_dated_pages(event_id, video_id)]

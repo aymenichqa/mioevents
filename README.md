@@ -15,7 +15,7 @@ Projet de fin d'année du binôme Ihssane Moutchou et Aymen Ichqarrane.
 
 | Page | Pour qui, pour quoi |
 | --- | --- |
-| **Événements** | Créer un match, lui ajouter ses vidéos YouTube, importer et analyser les commentaires en un clic, avec une barre de progression. |
+| **Événements** | Créer un match, lui ajouter ses vidéos YouTube, importer et analyser les commentaires en un clic, avec une barre de progression. Gérer un match : modifier son nom, sa compétition ou sa date, retirer une vidéo (les chiffres sont recalculés), supprimer le match après avoir tapé son nom. |
 | **Tableau de bord** | Pour un match : baromètre, part de négatif, évolution heure par heure, **moment le plus négatif expliqué** (thème, mots, joueurs, vidéo), termes, joueurs cités, thèmes, comparaison des vidéos, négatifs à traiter en priorité. |
 | **Saison** | Les matchs comparés entre eux, et la réputation de chaque joueur d'un match à l'autre. |
 | **Laboratoire** | Taper un commentaire et voir chaque étape : nettoyage, langue, trois scores de ton, similarité avec chaque thème, termes comptés. Rien n'est enregistré. |
@@ -158,7 +158,7 @@ graves et la courbe confiance / précision. Résultats : `docs/evaluation/result
 
 - 4 matchs, 10 vidéos, 2 257 commentaires importés, 1 703 analysés
   (848 en français, 553 en anglais, 302 en arabe).
-- 90 tests automatiques verts, sur SQLite et sur PostgreSQL.
+- 99 tests automatiques verts, sur SQLite et sur PostgreSQL.
 - Modèle de ton actuel sur le jeu de test v1 (180 commentaires) : Macro-F1 0,604,
   dont 0,471 en français, 0,762 en anglais et 0,508 en arabe ; 11,7 % de fautes
   graves. Le jeu de test v1 a été annoté automatiquement par des modèles de

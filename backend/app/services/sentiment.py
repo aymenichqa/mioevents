@@ -1,10 +1,10 @@
 """Sentiment des commentaires par un modèle XLM-R multilingue, par lots."""
 
 from app.core import config
+from app.core.config import LANGUES
 from app.db.database import Comment, Session, init_db
 
 MODEL_NAME = config.SENTIMENT_MODEL
-LANGUES = ("fr", "en", "ar")
 
 LABELS = {
     "label_0": "negatif",

@@ -112,3 +112,13 @@ Le Laboratoire fait passer un texte tapé à la main par les mêmes étapes que 
 pipeline : nettoyage, langue, trois scores de ton, similarité avec chaque thème,
 termes comptés. Rien n'est écrit. Il sert à montrer une erreur du modèle en
 direct, avec une phrase écrite par le binôme.
+
+\subsection{Gestion des matchs}
+
+Une erreur de saisie se corrige sans toucher aux fichiers : le nom, la compétition
+et la date d'un match se modifient, et l'identifiant ne change pas, car il nomme le
+dossier gold. Retirer une vidéo efface ses commentaires, son bronze et son silver,
+puis réécrit le gold du match sans elle ; si une étape échoue, tout revient à l'état
+d'avant. Une vidéo déjà figée par la purge ne peut plus être retirée : ses chiffres
+sont additionnés avec ceux des autres vidéos. Supprimer un match qui a des données
+demande de taper son nom, et efface aussi son gold.

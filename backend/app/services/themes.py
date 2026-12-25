@@ -114,7 +114,7 @@ def assign(
     """
     query = session.query(Comment).filter(
         Comment.repetitif.is_(False),
-        Comment.langue.in_(terms.LANGUES),
+        Comment.langue.in_(config.LANGUES),
         Comment.sentiment.isnot(None),
     )
     if event_id:

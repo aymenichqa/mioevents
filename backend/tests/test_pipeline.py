@@ -196,7 +196,7 @@ def test_purge_silver_garde_les_lignes_recentes():
 )
 def test_tranches_de_toutes_tailles(minutes, debut):
     """Une date tombe au début de sa tranche, même pour des tranches de plus d'une heure."""
-    from app.api.routes import floor_moment
+    from app.services.tableau import floor_moment
 
     moment = datetime(2026, 12, 8, 21, 45, 30, tzinfo=timezone.utc)
     assert floor_moment(moment, minutes).strftime("%H:%M") == debut

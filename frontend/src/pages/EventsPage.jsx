@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getJson, postJson } from "../api.js";
-
-const TYPES = [
-  ["resume", "Résumé"],
-  ["reactions", "Réactions"],
-  ["conference", "Conférence"],
-  ["rediffusion", "Rediffusion"],
-  ["autre", "Autre"],
-];
+import { deleteJson, getJson, patchJson, postJson } from "../api.js";
+import { TYPES_SOURCE, libelleType } from "../libelles.js";
 
 const AUJOURDHUI = new Date().toISOString().slice(0, 10);
 
@@ -58,7 +51,18 @@ export default function EventsPage({ apiKey, onOpen }) {
   const [retour, setRetour] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [analyse, setAnalyse] = useState(null);
+  const [videos, setVideos] = useState([]);
   const minuterie = useRef(null);
+  const titreGestion = useRef(null);
+
+  function ouvrirGestion(eventId) {
+    setChoix(eventId);
+    // Après le rendu, amène la carte de gestion à l'écran et y place le focus.
+    requestAnimationFrame(() => {
+      titreGestion.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      titreGestion.current?.focus({ preventScroll: true });
+    });
+  }
 
   useEffect(() => () => clearTimeout(minuterie.current), []);
 
@@ -77,6 +81,101 @@ export default function EventsPage({ apiKey, onOpen }) {
   useEffect(() => {
     charger();
   }, [charger]);
+
+  const chargerVideos = useCallback(
+    async (eventId) => {
+      if (!eventId) {
+        setVideos([]);
+        return;
+      }
+      try {
+        setVideos(await getJson(`/events/${eventId}/videos`, apiKey));
+      } catch (failure) {
+        setErreur(failure.message);
+      }
+    },
+    [apiKey]
+  );
+
+  useEffect(() => {
+    chargerVideos(choix);
+  }, [choix, chargerVideos]);
+
+  async function modifier(event) {
+    event.preventDefault();
+    const donnees = Object.fromEntries(new FormData(event.currentTarget).entries());
+    setOccupe(true);
+    setRetour("");
+    setErreur("");
+    try {
+      const reponse = await patchJson(`/events/${choix}`, apiKey, donnees);
+      setRetour(`Match modifié : ${reponse.nom}, ${reponse.competition}, ${reponse.date}.`);
+      await charger();
+    } catch (failure) {
+      setErreur(failure.message);
+    } finally {
+      setOccupe(false);
+    }
+  }
+
+  async function supprimerMatch(item) {
+    const vide = item.videos === 0 && !item.commentaires;
+    if (vide) {
+      if (!window.confirm(`Supprimer le match vide « ${item.nom} » ?`)) return;
+    } else {
+      const saisie = window.prompt(
+        `Supprimer « ${item.nom} » efface ses ${item.videos} vidéos, ses ` +
+          `${item.commentaires ?? 0} commentaires et tous ses résultats, y compris ceux ` +
+          "gardés après la purge. Cette action ne peut pas être annulée.\n\n" +
+          "Pour confirmer, écris le nom du match :"
+      );
+      if (saisie === null) return;
+      if (saisie.trim() !== item.nom) {
+        setErreur("Suppression annulée : le nom saisi ne correspond pas.");
+        return;
+      }
+    }
+    setOccupe(true);
+    setRetour("");
+    setErreur("");
+    try {
+      const confirmation = vide ? "" : `?confirmer=${encodeURIComponent(item.id)}`;
+      await deleteJson(`/events/${item.id}${confirmation}`, apiKey);
+      setRetour(`Match supprimé : ${item.nom}.`);
+      setChoix(null);
+      await charger();
+    } catch (failure) {
+      setErreur(failure.message);
+    } finally {
+      setOccupe(false);
+    }
+  }
+
+  async function retirerVideo(video) {
+    const titre = video.titre || video.id;
+    const question = video.commentaires
+      ? `Retirer « ${titre} » et ses ${video.commentaires} commentaires ? Les chiffres du match seront recalculés sans elle. Cette action ne peut pas être annulée.`
+      : `Retirer « ${titre} » ?`;
+    if (!window.confirm(question)) {
+      return;
+    }
+    setOccupe(true);
+    setRetour("");
+    setErreur("");
+    try {
+      const reponse = await deleteJson(`/videos/${video.id}`, apiKey);
+      setRetour(
+        `Vidéo retirée : ${titre}, avec ${reponse.commentaires} commentaires` +
+          (reponse.gold_reecrit ? ". Les chiffres du match sont recalculés." : ".")
+      );
+      await charger();
+      await chargerVideos(choix);
+    } catch (failure) {
+      setErreur(failure.message);
+    } finally {
+      setOccupe(false);
+    }
+  }
 
   async function creer(event) {
     event.preventDefault();
@@ -118,6 +217,7 @@ export default function EventsPage({ apiKey, onOpen }) {
       setRetour(`Vidéo ajoutée : ${video.id}.`);
       formulaire.reset();
       await charger();
+      await chargerVideos(choix);
     } catch (failure) {
       setErreur(failure.message);
     } finally {
@@ -168,6 +268,7 @@ export default function EventsPage({ apiKey, onOpen }) {
       const reponse = await postJson(`/events/${choix}/import`, apiKey);
       setRetour(messageImport(reponse));
       await charger();
+      await chargerVideos(choix);
       if (reponse.a_analyser > 0) {
         await analyser(choix);
         return;
@@ -225,32 +326,45 @@ export default function EventsPage({ apiKey, onOpen }) {
               <th scope="col" className="large">
                 Date
               </th>
-              <th scope="col">Vidéos</th>
+              <th scope="col" className="large">
+                Vidéos
+              </th>
               <th scope="col">Commentaires</th>
               <th scope="col">À analyser</th>
-              <th scope="col">Action</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
             {evenements.map((item) => (
               <tr key={item.id} className={item.id === choix ? "actif" : ""}>
                 <td>
-                  <button type="button" className="lien" onClick={() => setChoix(item.id)}>
+                  <button type="button" className="lien" onClick={() => ouvrirGestion(item.id)}>
                     {item.nom}
                   </button>
                   <span className="sous etroit">
-                    {item.competition} · {item.date}
+                    {item.competition} · {item.date} · {item.videos} vidéo
+                    {item.videos > 1 ? "s" : ""}
                   </span>
                 </td>
                 <td className="large">{item.competition}</td>
                 <td className="large">{item.date}</td>
-                <td>{item.videos}</td>
+                <td className="large">{item.videos}</td>
                 <td>{item.commentaires ?? 0}</td>
                 <td>{item.a_analyser ? <strong>{item.a_analyser}</strong> : "—"}</td>
                 <td>
-                  <button type="button" onClick={() => onOpen(item.id)}>
-                    Tableau de bord
-                  </button>
+                  <div className="actions-ligne">
+                    <button type="button" onClick={() => onOpen(item.id)}>
+                      Tableau de bord
+                    </button>
+                    <button
+                      type="button"
+                      className="discret"
+                      onClick={() => ouvrirGestion(item.id)}
+                      aria-pressed={item.id === choix}
+                    >
+                      Gérer
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -260,7 +374,90 @@ export default function EventsPage({ apiKey, onOpen }) {
 
       {courant ? (
         <section className="card" aria-labelledby="gestion">
-          <h2 id="gestion">Vidéos de {courant.nom}</h2>
+          <h2 id="gestion" ref={titreGestion} tabIndex={-1}>
+            Gérer : {courant.nom}
+          </h2>
+
+          <h3>Informations du match</h3>
+          <form onSubmit={modifier} className="ligne" key={courant.id}>
+            <label>
+              Nom affiché
+              <input name="nom" type="text" required maxLength={120} defaultValue={courant.nom} />
+            </label>
+            <label>
+              Compétition
+              <input
+                name="competition"
+                type="text"
+                required
+                maxLength={120}
+                defaultValue={courant.competition}
+              />
+            </label>
+            <label>
+              Date
+              <input name="date" type="date" required defaultValue={courant.date} />
+            </label>
+            <button type="submit" className="discret" disabled={occupe}>
+              Enregistrer
+            </button>
+          </form>
+          <p className="aide">
+            L'identifiant ({courant.id}) ne change pas : il relie le match à ses résultats
+            et à son dictionnaire de joueurs.
+          </p>
+
+          <h3>Vidéos</h3>
+
+          {videos.length ? (
+            <table className="tableau">
+              <caption>Vidéos suivies</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Vidéo</th>
+                  <th scope="col" className="large">
+                    Type
+                  </th>
+                  <th scope="col">Commentaires</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {videos.map((video) => (
+                  <tr key={video.id}>
+                    <td>
+                      {video.titre || video.id}
+                      <span className="sous">
+                        {video.chaine ? `${video.chaine} · ` : ""}
+                        {video.id}
+                      </span>
+                    </td>
+                    <td className="large">
+                      {libelleType(video.source_type)}
+                    </td>
+                    <td>{video.commentaires}</td>
+                    <td>
+                      {video.retirable ? (
+                        <button
+                          type="button"
+                          className="discret"
+                          onClick={() => retirerVideo(video)}
+                          disabled={occupe}
+                        >
+                          Retirer
+                        </button>
+                      ) : (
+                        <span className="sous">figée par la purge</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="vide">Aucune vidéo pour ce match. Ajoute la première ci-dessous.</p>
+          )}
+
           <form onSubmit={ajouterVideo} className="ligne">
             <label>
               URL YouTube
@@ -269,7 +466,7 @@ export default function EventsPage({ apiKey, onOpen }) {
             <label>
               Type de source
               <select name="source_type" defaultValue="resume">
-                {TYPES.map(([valeur, texte]) => (
+                {TYPES_SOURCE.map(([valeur, texte]) => (
                   <option key={valeur} value={valeur}>
                     {texte}
                   </option>
@@ -320,6 +517,22 @@ export default function EventsPage({ apiKey, onOpen }) {
               ) : null}
             </div>
           ) : null}
+          <h3>Supprimer le match</h3>
+          <p className="aide">
+            {courant.videos === 0 && !courant.commentaires
+              ? "Le match est vide : il part tout de suite."
+              : "Tout est effacé : vidéos, commentaires, annotations et résultats gardés après la purge. Pour retirer une seule vidéo, utilise plutôt le bouton Retirer."}
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="discret danger"
+              onClick={() => supprimerMatch(courant)}
+              disabled={occupe}
+            >
+              Supprimer ce match
+            </button>
+          </div>
         </section>
       ) : null}
 

@@ -174,7 +174,7 @@ Deux pages seulement, chacune répond à une question.
 
 | Page | Question | Contenu |
 | --- | --- | --- |
-| Événements | Sur quoi travaille-t-on ? | Liste des matchs, création d’un événement, ajout de vidéos, import |
+| Événements | Sur quoi travaille-t-on ? | Liste des matchs, création d’un événement, ajout de vidéos, import, gestion d'un match (modifier, retirer une vidéo, supprimer) |
 | Tableau de bord | Est-ce que ça va mal, pourquoi, que traiter en premier ? | Bandeau d’actualisation, cinq indicateurs, évolution, termes fréquents, comparaison des vidéos, commentaires négatifs les plus sûrs |
 
 Indicateurs, tous calculés sur les commentaires français, anglais ou arabes et non répétitifs :

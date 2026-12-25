@@ -2,6 +2,10 @@
 
 import os
 
+# Périmètre fixe de l'analyse : trois langues et trois tons.
+LANGUES = ("fr", "en", "ar")
+TONS = ("positif", "neutre", "negatif")
+
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./mio.db")
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")
 APP_API_KEY = os.getenv("APP_API_KEY", "")

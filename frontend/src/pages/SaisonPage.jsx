@@ -11,37 +11,9 @@ import {
   YAxis,
 } from "recharts";
 
+import { STYLE_BULLE, jourCourt, nombre, signe } from "../affichage.js";
 import { getJson } from "../api.js";
-
-const STYLE_BULLE = {
-  background: "#fffdf9",
-  border: "1px solid #e7ded2",
-  borderRadius: 10,
-  fontSize: 13,
-  color: "#2b2335",
-};
-const NOMS_THEMES = {
-  arbitrage: "Arbitrage",
-  entraineur: "Entraîneur",
-  joueurs: "Joueurs",
-  tactique: "Tactique",
-  diffusion: "Diffusion",
-};
-
-function nombre(valeur) {
-  return Number(valeur).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-}
-
-function jourCourt(iso) {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-  });
-}
-
-function signe(valeur) {
-  return `${valeur > 0 ? "+" : ""}${nombre(valeur)}`;
-}
+import { THEMES } from "../libelles.js";
 
 function Evolution({ matchs }) {
   if (matchs.length < 2) {
@@ -235,7 +207,7 @@ export default function SaisonPage({ apiKey, onOpen }) {
                     <td>{nombre(match.part_negatif)} %</td>
                     <td className="large">
                       {match.theme_negatif
-                        ? `${NOMS_THEMES[match.theme_negatif.nom] || match.theme_negatif.nom} (${
+                        ? `${THEMES[match.theme_negatif.nom] || match.theme_negatif.nom} (${
                             match.theme_negatif.negatifs
                           } sur ${match.theme_negatif.sur})`
                         : "—"}

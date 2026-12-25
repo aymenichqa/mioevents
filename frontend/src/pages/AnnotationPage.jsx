@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getJson, postJson } from "../api.js";
+import { LANGUES, TONS } from "../libelles.js";
 
-const TONS = [
-  ["positif", "Positif", "1"],
-  ["neutre", "Neutre", "2"],
-  ["negatif", "Négatif", "3"],
+const TOUCHES = [
+  ["positif", TONS.positif, "1"],
+  ["neutre", TONS.neutre, "2"],
+  ["negatif", TONS.negatif, "3"],
 ];
 
-const LANGUES = [
-  ["", "Toutes, la moins annotée d'abord"],
-  ["fr", "Français"],
-  ["en", "Anglais"],
-  ["ar", "Arabe"],
-];
+const CHOIX_LANGUE = [["", "Toutes, la moins annotée d'abord"], ...Object.entries(LANGUES)];
 
 function Bilan({ bilan }) {
   if (!bilan) {
@@ -220,7 +216,7 @@ export default function AnnotationPage({ apiKey }) {
       if (event.target.closest("input, select, textarea")) {
         return;
       }
-      const ton = TONS.find(([, , raccourci]) => raccourci === event.key);
+      const ton = TOUCHES.find(([, , raccourci]) => raccourci === event.key);
       if (ton) {
         repondre(ton[0]);
       } else if (event.key === "i") {
@@ -253,7 +249,7 @@ export default function AnnotationPage({ apiKey }) {
         <label>
           Langue
           <select value={langue} onChange={(event) => setLangue(event.target.value)}>
-            {LANGUES.map(([valeur, texte]) => (
+            {CHOIX_LANGUE.map(([valeur, texte]) => (
               <option key={valeur} value={valeur}>
                 {texte}
               </option>
@@ -284,7 +280,7 @@ export default function AnnotationPage({ apiKey }) {
               {commentaire.texte}
             </blockquote>
             <div className="tons">
-              {TONS.map(([valeur, texte, raccourci]) => (
+              {TOUCHES.map(([valeur, texte, raccourci]) => (
                 <button
                   key={valeur}
                   type="button"

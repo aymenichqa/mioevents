@@ -34,11 +34,11 @@ export async function getJson(path, key) {
   return parse(response);
 }
 
-export async function postJson(path, key, body) {
+async function sendJson(method, path, key, body) {
   let response;
   try {
     response = await fetch(BASE + path, {
-      method: "POST",
+      method,
       headers: { "x-api-key": key, "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -46,4 +46,16 @@ export async function postJson(path, key, body) {
     throw new ApiError("API injoignable. Vérifie que le service tourne.", 0);
   }
   return parse(response);
+}
+
+export function postJson(path, key, body) {
+  return sendJson("POST", path, key, body);
+}
+
+export function patchJson(path, key, body) {
+  return sendJson("PATCH", path, key, body);
+}
+
+export function deleteJson(path, key) {
+  return sendJson("DELETE", path, key);
 }

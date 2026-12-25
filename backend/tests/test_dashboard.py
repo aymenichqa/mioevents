@@ -195,7 +195,6 @@ def test_reconstruction_depuis_silver(client, tmp_path):
         nom="Match reconstruit",
         competition="Ligue test",
         date=date(2026, 12, 9),
-        suivi=True,
     )
     video = Video(
         id=video_id,
@@ -227,7 +226,6 @@ def test_reconstruction_depuis_silver(client, tmp_path):
         event = session.get(Event, event_id)
         assert event.nom == "Match reconstruit"
         assert event.competition == "Ligue test"
-        assert event.suivi is True
         video = session.get(Video, video_id)
         assert video.chaine == "Chaîne B"
         assert session.get(Comment, "reb-6").sentiment == "negatif"

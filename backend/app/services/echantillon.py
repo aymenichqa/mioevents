@@ -55,7 +55,7 @@ def build_sample(event_id: str | None = None) -> tuple[Path, int]:
 
 
 def main() -> None:
-    """Commande dédiée : python -m app.services.annotation --evenement <id>."""
+    """Commande dédiée : python -m app.services.echantillon --evenement <id>."""
     parser = argparse.ArgumentParser(description="Tire un échantillon à annoter.")
     parser.add_argument("--evenement", help="identifiant de l'événement")
     args = parser.parse_args()

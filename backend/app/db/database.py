@@ -3,7 +3,7 @@
 from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, create_engine
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from app.core.config import DATABASE_URL
@@ -17,8 +17,12 @@ class Base(DeclarativeBase):
 
 
 def init_db() -> None:
-    """Crée les tables si elles n'existent pas encore."""
+    """Crée les tables si elles n'existent pas encore, puis met à jour leur forme."""
     Base.metadata.create_all(engine)
+    # La colonne event.suivi n'a jamais servi : elle est retirée des bases anciennes.
+    if "suivi" in {colonne["name"] for colonne in inspect(engine).get_columns("event")}:
+        with engine.begin() as connexion:
+            connexion.execute(text("ALTER TABLE event DROP COLUMN suivi"))
 
 
 def database_name(url: str | None = None) -> str:
@@ -41,7 +45,6 @@ class Event(Base):
     nom: Mapped[str]
     competition: Mapped[str]
     date: Mapped[date] = mapped_column(Date)
-    suivi: Mapped[bool] = mapped_column(Boolean, default=False)
     videos: Mapped[list["Video"]] = relationship(
         back_populates="event", cascade="all, delete-orphan"
     )

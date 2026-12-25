@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx
 
 from app.core import config
+from app.core.config import LANGUES
 from app.db.database import Comment, Event, Session, Video, init_db
 from app.pipeline import bronze, gold, silver
 from app.services import sentiment, spam, themes, youtube
@@ -29,7 +30,6 @@ ETAPES = (
     "themes",
     "gold",
 )
-LANGUES = ("fr", "en", "ar")
 
 
 def choisir_etapes(texte: str | None) -> list[str]:
