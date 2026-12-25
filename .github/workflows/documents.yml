@@ -1,0 +1,57 @@
+# Compile le rapport et les comptes rendus en PDF, puis les range dans docs/pdf
+# pour qu'ils se lisent directement sur GitHub.
+name: Documents
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**/*.tex"
+      - ".github/workflows/documents.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: documents
+  cancel-in-progress: false
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compiler les comptes rendus
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: docs/comptes-rendus
+          root_file: |
+            semaine1.tex
+            semaine2.tex
+            semaine3.tex
+
+      - name: Compiler le rapport
+        uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: docs/rapport
+          root_file: main.tex
+
+      - name: Ranger les PDF
+        run: |
+          mkdir -p docs/pdf
+          cp docs/comptes-rendus/semaine*.pdf docs/pdf/
+          cp docs/rapport/main.pdf docs/pdf/rapport.pdf
+
+      - name: Versionner les PDF s'ils ont changé
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/pdf
+          if git diff --cached --quiet; then
+            echo "PDF inchangés"
+          else
+            git commit -m "docs: recompiler les PDF"
+            git push
+          fi

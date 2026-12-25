@@ -24,8 +24,13 @@ services:
       APP_API_KEY: "${APP_API_KEY:?APP_API_KEY manquant dans .env}"
       SEUIL_CONFIANCE: ${SEUIL_CONFIANCE:-0.55}
       FUSEAU: ${FUSEAU:-Europe/Paris}
+      ALERTE_PART: ${ALERTE_PART:-40}
+      ALERTE_MIN: ${ALERTE_MIN:-20}
+      SENTIMENT_MODEL: ${SENTIMENT_MODEL:-cardiffnlp/twitter-xlm-roberta-base-sentiment}
+      MODELS_DIR: /app/models
     volumes:
       - "./data:/app/data"
+      - "./models:/app/models"
       - "hf_cache:/root/.cache/huggingface"
       - "./backend/tests:/app/tests:ro"
       - "./evaluation:/evaluation:ro"

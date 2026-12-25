@@ -15,6 +15,10 @@ venv/
 node_modules/
 frontend/dist/
 
+# Poids des modèles entraînés (le registre et les fiches restent suivis)
+models/*/*
+!models/*/fiche.json
+
 # Base locale
 *.db
 
@@ -31,3 +35,14 @@ sauvegardes/
 echantillon.csv
 dist/
 data/annotation/
+
+# Fichiers de compilation LaTeX (les PDF publiés sont dans docs/pdf)
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.out
+docs/**/*.toc
+docs/**/*.fls
+docs/**/*.fdb_latexmk
+docs/**/*.synctex.gz
+docs/comptes-rendus/*.pdf
+docs/rapport/*.pdf
