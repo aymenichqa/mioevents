@@ -1,6 +1,7 @@
 """Tests des couches bronze et silver, de la langue et de la purge."""
 
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -36,6 +37,15 @@ def test_langue_regle_complete():
     assert detect_language("C'est un match de fou, l'équipe est très bonne") == "fr"
     assert detect_language("Une équipe géniale, vraiment") == "fr"
     assert detect_language("Great game, the team played well") == "en"
+
+
+def test_nombres_ne_sont_pas_de_l_arabizi():
+    """Un ordinal, une durée ou un numéro de joueur ne fait pas passer le texte en autre."""
+    assert detect_language("The 2nd half was really great") == "en"
+    assert detect_language("What a game, 90min of pressure") == "en"
+    assert detect_language("Le 1er but est magnifique") == "fr"
+    assert detect_language("Le 3e but de cr7 est encore plus beau") == "fr"
+    assert detect_language("m3a khoya, 7ta lyoum") == "autre"
 
 
 def test_bronze_sans_auteur():
@@ -155,3 +165,105 @@ def test_purge_base_et_fichiers():
         assert session.get(Comment, "purge-1") is None
     assert not silver.silver_path("ev-purge", "vid-purge").exists()
 
+
+
+def test_purge_silver_garde_les_lignes_recentes():
+    """Dans un même fichier, la purge retire les lignes anciennes et garde les récentes."""
+    base = {
+        "video_id": "vid-mixte",
+        "event_id": "ev-mixte",
+        "texte": "texte",
+        "published_at": "2026-12-01T10:00:00Z",
+        "langue": "fr",
+        "origine": "youtube",
+    }
+    vieux = (date.today() - timedelta(days=40)).isoformat()
+    recent = date.today().isoformat()
+    path = silver.write_silver(
+        "ev-mixte",
+        "vid-mixte",
+        [{**base, "id": "vieux", "collecte": vieux}, {**base, "id": "recent", "collecte": recent}],
+    )
+    assert str(path) in purge.purge_silver()
+    assert [row["id"] for row in silver.read_rows(path)] == ["recent"]
+    # Un second passage ne trouve plus rien à retirer et ne réécrit pas le fichier.
+    assert str(path) not in purge.purge_silver()
+
+
+@pytest.mark.parametrize(
+    ("minutes", "debut"),
+    [(10, "21:40"), (60, "21:00"), (120, "20:00"), (1440, "00:00")],
+)
+def test_tranches_de_toutes_tailles(minutes, debut):
+    """Une date tombe au début de sa tranche, même pour des tranches de plus d'une heure."""
+    from app.api.routes import floor_moment
+
+    moment = datetime(2026, 12, 8, 21, 45, 30, tzinfo=timezone.utc)
+    assert floor_moment(moment, minutes).strftime("%H:%M") == debut
+
+
+def page_de(*commentaires):
+    """Fausse page commentThreads : une liste de (id, texte)."""
+    return {
+        "items": [
+            {
+                "snippet": {
+                    "topLevelComment": {
+                        "id": cle,
+                        "snippet": {"textDisplay": texte, "publishedAt": "2026-12-01T10:00:00Z"},
+                    }
+                }
+            }
+            for cle, texte in commentaires
+        ]
+    }
+
+
+def test_silver_date_de_collecte_du_bronze():
+    """Le silver et la base datent chaque commentaire par son fichier bronze, pas par le jour du calcul.
+
+    Un commentaire relu garde sa dernière version et sa dernière date ; un commentaire
+    lu une seule fois garde sa date d'origine ; un texte vide est écarté ; une ligne
+    qui ne vient plus du bronze disparaît du silver.
+    """
+    event_id, video_id = "ev-dates", "vid-dates"
+    jour_1 = date.today() - timedelta(days=6)
+    jour_2 = date.today() - timedelta(days=2)
+    bronze.write_bronze(event_id, video_id,
+                        [page_de(("a", "Premier avis sur le match"), ("b", "Le match est bon"))], jour_1)
+    bronze.write_bronze(event_id, video_id,
+                        [page_de(("a", "Avis corrigé sur le match"), ("c", "https://example.com"))], jour_2)
+    ancienne = {
+        "id": "perime", "video_id": video_id, "event_id": event_id, "texte": "ligne en trop",
+        "published_at": "2026-12-01T10:00:00Z", "langue": "fr", "origine": "youtube",
+        "collecte": jour_1.isoformat(),
+    }
+    silver.write_silver(event_id, video_id, [ancienne])
+    with Session.begin() as session:
+        session.merge(Event(id=event_id, nom="Dates", competition="Test", date=jour_1))
+        session.merge(Video(id=video_id, event_id=event_id, titre="", source_type="autre",
+                            statut="importee"))
+    with Session.begin() as session:
+        resultat = run.etape_silver(session, event_id)
+        controle = run.etape_bronze(session, event_id)
+
+    assert "2 commentaires, 1 vides écartés" in resultat["lignes"]
+    assert "0 doublons" in controle["lignes"]
+    lignes = {row["id"]: row for row in silver.read_rows(silver.silver_path(event_id, video_id))}
+    assert set(lignes) == {"a", "b"}
+    assert lignes["a"]["collecte"] == jour_2.isoformat()
+    assert lignes["a"]["texte"] == "Avis corrigé sur le match"
+    assert lignes["b"]["collecte"] == jour_1.isoformat()
+    with Session() as session:
+        assert session.get(Comment, "c") is None
+        lu_une_fois = session.get(Comment, "b").fetched_at
+        assert lu_une_fois.replace(tzinfo=timezone.utc).date() == jour_1
+
+
+def test_bronze_mal_nomme_refuse():
+    """Un fichier bronze dont le nom n'est pas une date est signalé, pas ignoré."""
+    dossier = Path(config.DATA_DIR) / "bronze" / "ev-nom" / "vid-nom"
+    dossier.mkdir(parents=True, exist_ok=True)
+    (dossier / "copie.jsonl").write_text("{}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="mal nommé"):
+        bronze.read_dated_pages("ev-nom", "vid-nom")

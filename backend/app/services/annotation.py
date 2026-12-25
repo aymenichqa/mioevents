@@ -1,4 +1,4 @@
-"""Tirage d'un échantillon de commentaires analysés, à annoter par deux personnes."""
+"""Tirage d'un échantillon de commentaires analysés, à annoter."""
 
 import argparse
 import csv
@@ -33,8 +33,7 @@ def write_sample(path: Path, rows: list) -> Path:
     """Écrit l'échantillon en CSV, avec quatre colonnes d'annotation vides.
 
     Le fichier ne contient aucune prédiction du modèle : ni ton, ni score. Les
-    colonnes ``ironie`` et ``doute`` notent les cas que deux annotateurs doivent
-    discuter.
+    colonnes ``ironie`` et ``doute`` notent les cas douteux, à discuter.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:

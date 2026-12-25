@@ -102,15 +102,16 @@ def theme_of(
     return choose(par_theme, seuil)
 
 
-def assign(session, event_id: str | None = None, recompute: bool = False) -> dict:
+def assign(
+    session, event_id: str | None = None, recompute: bool = False, suivi=None
+) -> dict:
     """Écrit le thème des commentaires fr, en et ar, non répétitifs et analysés.
 
     Par défaut seuls les commentaires sans thème sont traités. ``recompute``
     recalcule aussi les autres. Les commentaires hors périmètre restent sans thème.
+    ``suivi``, s'il est donné, reçoit après chaque lot les commentaires traités et
+    le total.
     """
-    data = load_config()
-    cles, textes = descriptions(data)
-    references = embed(textes)
     query = session.query(Comment).filter(
         Comment.repetitif.is_(False),
         Comment.langue.in_(terms.LANGUES),
@@ -121,6 +122,12 @@ def assign(session, event_id: str | None = None, recompute: bool = False) -> dic
     if not recompute:
         query = query.filter(Comment.theme.is_(None))
     rows = query.order_by(Comment.published_at).all()
+    if not rows:
+        # Rien à classer : le modèle n'est pas chargé.
+        return {"commentaires_themes": 0, "par_theme": {}}
+    data = load_config()
+    cles, textes = descriptions(data)
+    references = embed(textes)
     comptes: dict[str, int] = {}
     for start in range(0, len(rows), 32):
         chunk = rows[start : start + 32]
@@ -129,6 +136,8 @@ def assign(session, event_id: str | None = None, recompute: bool = False) -> dic
             position = theme_of(vecteur, references, data["seuil"], len(cles))
             row.theme = cles[position] if position is not None else AUTRE
             comptes[row.theme] = comptes.get(row.theme, 0) + 1
+        if suivi:
+            suivi(start + len(chunk), len(rows))
     return {"commentaires_themes": len(rows), "par_theme": comptes}
 
 
@@ -139,23 +148,36 @@ def summary(rows, seuil: float) -> dict:
     bord. Dix commentaires classés « autre » sont tirés au hasard, pour vérifier le
     classement à l'œil.
     """
+    surs = terms.kept_rows(rows, seuil)
+    return summary_from_counts(
+        ((row.theme, row.sentiment, 1) for row in surs), examples_autre(surs)
+    )
+
+
+def examples_autre(surs) -> list[dict]:
+    """Tire au hasard, avec une graine fixe, dix commentaires sûrs classés « autre »."""
+    autres = [{"id": row.id, "texte": row.texte} for row in surs if row.theme == AUTRE]
+    return random.Random(GRAINE).sample(autres, min(EXEMPLES, len(autres)))
+
+
+def summary_from_counts(lignes, exemples: list[dict]) -> dict:
+    """Résume les thèmes à partir de lignes (thème, ton, nombre) de commentaires sûrs.
+
+    Un thème vide ou absent de la configuration compte dans « sans thème ».
+    """
     data = load_config()
     cles = list(data["themes"])
-    surs = terms.kept_rows(rows, seuil)
     comptes = {cle: {"commentaires": 0, "positif": 0, "neutre": 0, "negatif": 0} for cle in cles}
     comptes[AUTRE] = {"commentaires": 0, "positif": 0, "neutre": 0, "negatif": 0}
-    autres = []
     sans_theme = 0
-    for row in surs:
-        if row.theme not in comptes:
-            sans_theme += 1
+    total = 0
+    for theme, sentiment, nombre in lignes:
+        total += nombre
+        if theme not in comptes:
+            sans_theme += nombre
             continue
-        comptes[row.theme]["commentaires"] += 1
-        comptes[row.theme][row.sentiment] += 1
-        if row.theme == AUTRE:
-            autres.append({"id": row.id, "texte": row.texte})
-    exemples = random.Random(GRAINE).sample(autres, min(EXEMPLES, len(autres)))
-    total = len(surs)
+        comptes[theme]["commentaires"] += nombre
+        comptes[theme][sentiment] += nombre
     return {
         "modele": data["modele"],
         "licence": data["licence"],
@@ -166,7 +188,7 @@ def summary(rows, seuil: float) -> dict:
             if comptes[cle]["commentaires"] > 0
         ],
         "part_autre": round(100 * comptes[AUTRE]["commentaires"] / total, 1) if total else 0.0,
-        "exemples_autre": exemples,
+        "exemples_autre": list(exemples),
         "sans_theme": sans_theme,
         "calcule": total > 0 and sans_theme < total,
     }

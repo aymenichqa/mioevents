@@ -1,4 +1,4 @@
-"""Commande unique du pipeline : collecte, couches, analyses et export d'un événement.
+"""Commande unique du pipeline : collecte, couches, analyses et gold d'un événement.
 
 Chaque étape affiche ce qu'elle lit, ce qu'elle écrit, le nombre de lignes et sa
 durée. Toutes les écritures se font par identifiant : relancer une étape ne crée
@@ -14,7 +14,7 @@ import httpx
 
 from app.core import config
 from app.db.database import Comment, Event, Session, Video, init_db
-from app.pipeline import bronze, export, silver
+from app.pipeline import bronze, gold, silver
 from app.services import sentiment, spam, themes, youtube
 from app.services.language import detect_language
 
@@ -27,7 +27,7 @@ ETAPES = (
     "ton",
     "incertitude",
     "themes",
-    "export",
+    "gold",
 )
 LANGUES = ("fr", "en", "ar")
 
@@ -48,70 +48,115 @@ def videos_of(session, event_id: str) -> list[Video]:
     return session.query(Video).filter_by(event_id=event_id).order_by(Video.id).all()
 
 
+def collecter(session, event_id: str, api_key: str, day: date | None = None) -> list[dict]:
+    """Lit l'API YouTube vidéo par vidéo et écrit le bronze du jour, en remplaçant l'ancien.
+
+    Une vidéo sans commentaires passe « indisponible », une erreur réseau passe
+    « erreur », et l'import continue avec les autres vidéos. Un quota épuisé
+    arrête la collecte : les vidéos suivantes gardent leur statut et sont
+    signalées « quota ». Renvoie le détail de chaque vidéo.
+    """
+    day = day or date.today()
+    resultats = []
+    quota_atteint = False
+    for video in videos_of(session, event_id):
+        if quota_atteint:
+            resultats.append({"video_id": video.id, "statut": "quota"})
+            continue
+        try:
+            pages = youtube.fetch_pages(video.id, api_key)
+        except youtube.CommentsDisabled:
+            video.statut = "indisponible"
+            resultats.append({"video_id": video.id, "statut": "indisponible"})
+            continue
+        except youtube.QuotaDepasse:
+            quota_atteint = True
+            resultats.append({"video_id": video.id, "statut": "quota"})
+            continue
+        except httpx.HTTPError as error:
+            video.statut = "erreur"
+            resultats.append({"video_id": video.id, "statut": "erreur", "detail": str(error)})
+            continue
+        bronze.write_bronze(event_id, video.id, pages, day, ecraser=True)
+        video.statut = "importee"
+        resultats.append(
+            {
+                "video_id": video.id,
+                "statut": "importee",
+                "pages": len(pages),
+                "commentaires": len(youtube.comments_from_pages(pages, video.id)),
+            }
+        )
+    return resultats
+
+
 def etape_import(session, event_id: str) -> dict:
     """Lit l'API YouTube et écrit le bronze du jour, en remplaçant l'ancien."""
     if not config.YOUTUBE_API_KEY:
         raise SystemExit("YOUTUBE_API_KEY absente : l'étape import ne peut pas lire YouTube")
-    day = date.today()
-    videos = videos_of(session, event_id)
-    pages = 0
-    comments = 0
-    files = 0
-    for video in videos:
-        try:
-            pages_of_video = youtube.fetch_pages(video.id, config.YOUTUBE_API_KEY)
-        except youtube.CommentsDisabled:
-            video.statut = "indisponible"
-            continue
-        except httpx.HTTPError as error:
-            video.statut = "erreur"
-            print(f"  vidéo {video.id} : erreur {error}")
-            continue
-        bronze.write_bronze(event_id, video.id, pages_of_video, day, ecraser=True)
-        pages += len(pages_of_video)
-        comments += len(youtube.comments_from_pages(pages_of_video, video.id))
-        video.statut = "importee"
-        files += 1
+    resultats = collecter(session, event_id, config.YOUTUBE_API_KEY)
+    importees = [item for item in resultats if item["statut"] == "importee"]
+    for item in resultats:
+        if item["statut"] != "importee":
+            print(f"  vidéo {item['video_id']} : {item['statut']} {item.get('detail', '')}".rstrip())
     return {
-        "lit": f"vidéos en base ({len(videos)}) et API YouTube",
-        "ecrit": f"data/bronze/{event_id} ({files} fichiers)",
-        "lignes": f"{pages} pages, {comments} commentaires",
+        "lit": f"vidéos en base ({len(resultats)}) et API YouTube",
+        "ecrit": f"data/bronze/{event_id} ({len(importees)} fichiers)",
+        "lignes": (
+            f"{sum(item['pages'] for item in importees)} pages, "
+            f"{sum(item['commentaires'] for item in importees)} commentaires"
+        ),
     }
 
 
 def etape_bronze(session, event_id: str) -> dict:
-    """Relit le bronze et contrôle les pages, les commentaires et les doublons."""
+    """Relit le bronze et contrôle les pages, les commentaires et les doublons.
+
+    Un même commentaire lu deux jours différents est normal : c'est une nouvelle
+    lecture. Un doublon est un commentaire présent deux fois dans le même jour.
+    """
     pages = 0
-    comments = 0
-    seen = set()
+    uniques = set()
     doublons = 0
+    jours = set()
     for video in videos_of(session, event_id):
-        for page in bronze.read_pages(event_id, video.id):
+        vus: set[tuple] = set()
+        for day, page in bronze.read_dated_pages(event_id, video.id):
             pages += 1
+            jours.add(day)
             for comment in youtube.comments_from_pages([page], video.id):
-                comments += 1
-                if comment["id"] in seen:
+                cle = (day, comment["id"])
+                if cle in vus:
                     doublons += 1
-                seen.add(comment["id"])
+                vus.add(cle)
+                uniques.add(comment["id"])
     return {
         "lit": f"data/bronze/{event_id}",
         "ecrit": "rien",
-        "lignes": f"{pages} pages, {comments} commentaires, {doublons} doublons",
+        "lignes": (
+            f"{pages} pages, {len(uniques)} commentaires, {len(jours)} jours de collecte, "
+            f"{doublons} doublons"
+        ),
     }
 
 
 def etape_silver(session, event_id: str) -> dict:
-    """Nettoie le bronze et fusionne les lignes dans le silver, sans doublon."""
+    """Reconstruit le silver de chaque vidéo à partir de son bronze, puis la base.
+
+    Le silver est entièrement dérivé du bronze : le fichier est remplacé, pas
+    fusionné, donc une ligne qui ne vient plus du bronze ne reste pas. Chaque
+    commentaire porte la date du fichier bronze où il a été lu, en silver comme
+    en base : la purge voit le même âge partout. Les textes vides sont écartés.
+    """
     total = 0
     files = 0
+    vides = 0
     for video in videos_of(session, event_id):
-        comments = youtube.comments_from_pages(
-            bronze.read_pages(event_id, video.id), video.id
-        )
-        if not comments:
+        rows, ecartes = silver.rows_from_bronze(event_id, video.id)
+        vides += ecartes
+        if not rows:
             continue
-        rows = silver.rows_from_comments(comments, event_id, video.id)
-        silver.write_silver(event_id, video.id, rows)
+        silver.replace_silver(silver.silver_path(event_id, video.id), rows)
         for row in rows:
             session.merge(
                 Comment(
@@ -121,6 +166,7 @@ def etape_silver(session, event_id: str) -> dict:
                     published_at=datetime.fromisoformat(row["published_at"]),
                     langue=row["langue"],
                     origine=row["origine"],
+                    fetched_at=silver.collecte_moment(row["collecte"]),
                 )
             )
         total += len(rows)
@@ -129,7 +175,7 @@ def etape_silver(session, event_id: str) -> dict:
     return {
         "lit": f"data/bronze/{event_id}",
         "ecrit": f"data/silver/{event_id} ({files} fichiers)",
-        "lignes": f"{total} commentaires",
+        "lignes": f"{total} commentaires, {vides} vides écartés",
     }
 
 
@@ -209,13 +255,18 @@ def etape_themes(session, event_id: str) -> dict:
     }
 
 
-def etape_export(session, event_id: str) -> dict:
-    """Écrit le gold de l'événement : métadonnées, vidéos et ton par commentaire."""
-    path = export.export_event(session, event_id)
+def etape_gold(session, event_id: str) -> dict:
+    """Écrit le gold de l'événement : agrégats par jour de collecte et étiquettes."""
+    resultat = gold.write_gold(session, event_id)
     return {
         "lit": f"base de l'événement {event_id}",
-        "ecrit": str(path),
-        "lignes": "1 fichier",
+        "ecrit": str(gold.event_dir(event_id)),
+        "lignes": (
+            f"{resultat['commentaires']} commentaires, "
+            f"{len(resultat['partitions_ecrites'])} partitions écrites, "
+            f"{len(resultat['partitions_figees'])} figées, "
+            f"{len(resultat['partitions_retirees'])} retirées"
+        ),
     }
 
 
@@ -228,7 +279,7 @@ FONCTIONS = {
     "ton": etape_ton,
     "incertitude": etape_incertitude,
     "themes": etape_themes,
-    "export": etape_export,
+    "gold": etape_gold,
 }
 
 

@@ -55,13 +55,10 @@ def kept_rows(rows, seuil: float) -> list:
     return kept
 
 
-def top_terms(rows, seuil: float) -> dict:
-    """Classe les termes fréquents et ceux qui reviennent le plus dans le négatif.
+def count_terms(rows, seuil: float) -> tuple[Counter, Counter]:
+    """Compte, pour chaque terme, les commentaires sûrs qui le contiennent et les négatifs.
 
     Une occurrence est un commentaire qui contient le terme, une seule fois.
-    Un terme n'est affiché qu'à partir de ``MINIMUM`` commentaires.
-    Chaque terme donne son nombre de commentaires et son nombre de commentaires
-    négatifs : l'interface affiche « 4 sur 5 », jamais un pourcentage seul.
     """
     stopwords = load_stopwords()
     commentaires: Counter = Counter()
@@ -71,6 +68,21 @@ def top_terms(rows, seuil: float) -> dict:
         commentaires.update(terms)
         if row.sentiment == "negatif":
             negatifs.update(terms)
+    return commentaires, negatifs
+
+
+def top_terms(rows, seuil: float) -> dict:
+    """Classe les termes fréquents d'un ensemble de commentaires."""
+    return rank_terms(*count_terms(rows, seuil))
+
+
+def rank_terms(commentaires: Counter, negatifs: Counter) -> dict:
+    """Classe les termes fréquents et ceux qui reviennent le plus dans le négatif.
+
+    Un terme n'est affiché qu'à partir de ``MINIMUM`` commentaires.
+    Chaque terme donne son nombre de commentaires et son nombre de commentaires
+    négatifs : l'interface affiche « 4 sur 5 », jamais un pourcentage seul.
+    """
 
     def ligne(terme: str) -> dict:
         """Présente un terme avec son nombre de commentaires et de négatifs."""

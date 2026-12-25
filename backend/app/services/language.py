@@ -58,6 +58,10 @@ WORD_RE = re.compile(r"[a-zàâçéèêëîïôûùüÿñæœ]+")
 TOKEN_RE = re.compile(r"[a-z0-9]+")
 ARABIC_RE = re.compile(r"[\u0600-\u06ff\u0750-\u077f]")
 ACCENT_RE = re.compile(r"[àâçéèêëîïôûùüÿñæœ]")
+# Nombre suivi d'un ordinal ou d'une unité : 1st, 2nd, 1er, 3e, 2eme, 90min, 3pts, 4k.
+NOMBRE_RE = re.compile(r"^\d+(?:st|nd|rd|th|er|re|ere|e|eme|em|me|min|mn|pts?|h|k|m|x)$")
+# Un chiffre suivi d'une lettre : la marque de l'arabizi (3la, m3a, 7ta).
+CHIFFRE_LETTRE_RE = re.compile(r"\d[a-z]")
 
 # Un mot accentué vaut deux points, dans la limite de trois mots.
 ACCENT_BONUS = 2
@@ -65,10 +69,18 @@ ACCENT_MAX = 3
 
 
 def is_arabizi(token: str) -> bool:
-    """Vrai pour un mot arabe écrit en lettres latines, avec ou sans chiffres."""
+    """Vrai pour un mot arabe écrit en lettres latines, avec ou sans chiffres.
+
+    En arabizi, un chiffre remplace une lettre et se lit au milieu du mot :
+    « 3la », « m3a », « b7al ». Un nombre suivi d'une unité ou d'un ordinal
+    (« 2nd », « 1er », « 90min ») n'en est pas, ni un nom suivi d'un numéro
+    (« cr7 »).
+    """
     if token in ARABIZI_WORDS:
         return True
-    return any(char.isdigit() for char in token) and any(char.isalpha() for char in token)
+    if NOMBRE_RE.match(token):
+        return False
+    return bool(CHIFFRE_LETTRE_RE.search(token))
 
 
 def detect_language(text: str) -> str:

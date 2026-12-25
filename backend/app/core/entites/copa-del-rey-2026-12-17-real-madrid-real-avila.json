@@ -1,0 +1,106 @@
+{
+  "equipes": {
+    "Real Madrid": [
+      "Madrid",
+      "ريال مدريد",
+      "الريال",
+      "ريال"
+    ],
+    "Real Ávila": [
+      "Ávila",
+      "Avila",
+      "Real Avila",
+      "أفيلا"
+    ]
+  },
+  "joueurs": {
+    "Kylian Mbappé": [
+      "Mbappé",
+      "Mbappe",
+      "مبابي"
+    ],
+    "Vinícius Júnior": [
+      "Vinícius",
+      "Vinicius",
+      "Vini",
+      "فينيسيوس"
+    ],
+    "Jude Bellingham": [
+      "Bellingham",
+      "بيلينغهام",
+      "بيلينجهام"
+    ],
+    "Rodrygo": [
+      "Rodrygo",
+      "رودريغو"
+    ],
+    "Federico Valverde": [
+      "Valverde",
+      "فالفيردي"
+    ],
+    "Eduardo Camavinga": [
+      "Camavinga",
+      "كامافينغا"
+    ],
+    "Aurélien Tchouaméni": [
+      "Tchouaméni",
+      "Tchouameni",
+      "تشواميني"
+    ],
+    "Arda Güler": [
+      "Güler",
+      "Guler",
+      "أردا"
+    ],
+    "Thibaut Courtois": [
+      "Courtois",
+      "كورتوا"
+    ],
+    "Éder Militão": [
+      "Militão",
+      "Militao",
+      "ميليتاو"
+    ],
+    "Antonio Rüdiger": [
+      "Rüdiger",
+      "Rudiger",
+      "روديغر"
+    ],
+    "Trent Alexander-Arnold": [
+      "Alexander-Arnold",
+      "Trent",
+      "ألكسندر أرنولد"
+    ],
+    "Dean Huijsen": [
+      "Huijsen",
+      "هويسن"
+    ],
+    "Ferland Mendy": [
+      "Mendy",
+      "ميندي"
+    ],
+    "Brahim Díaz": [
+      "Brahim",
+      "إبراهيم دياز"
+    ],
+    "Dani Carvajal": [
+      "Carvajal",
+      "كارفاخال"
+    ],
+    "Endrick": [
+      "Endrick",
+      "إندريك"
+    ],
+    "Gonzalo García": [
+      "Gonzalo",
+      "غونزالو"
+    ]
+  },
+  "entraineurs": {
+    "Xabi Alonso": [
+      "Alonso",
+      "ألونسو",
+      "تشابي ألونسو"
+    ]
+  }
+}

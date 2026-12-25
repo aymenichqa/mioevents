@@ -11,7 +11,22 @@ VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 
 
 class CommentsDisabled(Exception):
-    """La vidéo refuse les commentaires : erreur 403 de YouTube."""
+    """La vidéo refuse les commentaires : erreur 403 de raison « commentsDisabled »."""
+
+
+class QuotaDepasse(Exception):
+    """Le quota journalier de l'API est épuisé : inutile d'essayer d'autres vidéos."""
+
+
+RAISONS_QUOTA = ("quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded")
+
+
+def error_reason(response: httpx.Response) -> str:
+    """Lit la raison d'une erreur de l'API YouTube, ou une chaîne vide."""
+    try:
+        return response.json()["error"]["errors"][0]["reason"]
+    except (ValueError, KeyError, IndexError, TypeError):
+        return ""
 
 
 def extract_video_id(url: str) -> str:
@@ -40,7 +55,13 @@ def fetch_pages(video_id: str, api_key: str, max_pages: int = MAX_PAGES) -> list
             timeout=20,
         )
         if response.status_code == 403:
-            raise CommentsDisabled(f"Commentaires désactivés pour la vidéo {video_id}")
+            # Le même code 403 sert aux commentaires coupés, au quota et à une clé
+            # refusée : seule la raison donnée par l'API permet de les distinguer.
+            raison = error_reason(response)
+            if raison == "commentsDisabled":
+                raise CommentsDisabled(f"Commentaires désactivés pour la vidéo {video_id}")
+            if raison in RAISONS_QUOTA:
+                raise QuotaDepasse(f"Quota de l'API YouTube épuisé ({raison})")
         response.raise_for_status()
         data = response.json()
         pages.append(data)

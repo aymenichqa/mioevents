@@ -1,24 +1,42 @@
-"""Purge des textes de plus de 30 jours, dans la base et dans les fichiers."""
+"""Purge des textes de plus de 30 jours, dans la base et dans les fichiers.
+
+Avant de supprimer, la purge réécrit le gold de chaque événement : les agrégats
+figés sont donc à jour. Dans le gold, elle ne retire que les étiquettes par
+commentaire des partitions trop anciennes ; les agrégats restent.
+"""
 
 import argparse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from app.core import config
-from app.db.database import Comment, Session, database_name, init_db, is_test_database
-from app.pipeline import silver
+from app.db.database import (
+    Annotation,
+    Comment,
+    Event,
+    Session,
+    database_name,
+    init_db,
+    is_test_database,
+)
+from app.pipeline import gold, silver
 
 
 def cutoff(days: int | None = None) -> date:
     """Renvoie le premier jour conservé par la purge."""
-    return date.today() - timedelta(days=days or config.PURGE_DAYS)
+    return date.today() - timedelta(days=config.PURGE_DAYS if days is None else days)
 
 
 def purge_database(session, days: int | None = None) -> int:
-    """Supprime de la base les commentaires collectés avant la limite."""
+    """Supprime de la base les commentaires collectés avant la limite.
+
+    Les annotations de ces commentaires partent avec eux.
+    """
     limit = datetime.combine(cutoff(days), datetime.min.time(), tzinfo=timezone.utc)
+    anciens = select(Comment.id).where(Comment.fetched_at < limit)
+    session.execute(delete(Annotation).where(Annotation.comment_id.in_(anciens)))
     result = session.execute(delete(Comment).where(Comment.fetched_at < limit))
     return result.rowcount or 0
 
@@ -39,25 +57,67 @@ def purge_bronze(days: int | None = None) -> list[str]:
 
 
 def purge_silver(days: int | None = None) -> list[str]:
-    """Retire des fichiers silver les lignes collectées avant la limite."""
+    """Retire des fichiers silver les lignes collectées avant la limite.
+
+    Le fichier est réécrit sans fusion, sinon les lignes anciennes reviendraient.
+    Un fichier qui n'a plus aucune ligne est supprimé ; un fichier sans ligne
+    ancienne n'est pas touché.
+    """
     limit = cutoff(days).isoformat()
     changed = []
     for path in (Path(config.DATA_DIR) / "silver").glob("*/*.parquet"):
-        rows = [row for row in silver.read_rows(path) if row["collecte"] >= limit]
-        if rows:
-            silver.write_silver(path.parent.name, path.stem, rows)
+        rows = silver.read_rows(path)
+        kept = [row for row in rows if row["collecte"] >= limit]
+        if len(kept) == len(rows):
+            continue
+        if kept:
+            silver.replace_silver(path, kept)
         else:
             path.unlink()
         changed.append(str(path))
     return changed
 
 
+def purge_gold(days: int | None = None) -> list[str]:
+    """Retire les étiquettes par commentaire des partitions gold dépassées.
+
+    Les agrégats de la partition restent : elle est désormais figée.
+    """
+    limit = cutoff(days).isoformat()
+    removed = []
+    for path in etiquettes_files():
+        jour = path.parent.name.removeprefix(gold.PREFIXE)
+        if jour < limit:
+            path.unlink()
+            removed.append(str(path))
+    return removed
+
+
+def etiquettes_files() -> list[Path]:
+    """Fichiers d'étiquettes de toutes les partitions gold."""
+    return sorted(gold.gold_root().glob(f"*/{gold.PREFIXE}*/etiquettes.parquet"))
+
+
+def refresh_gold(session) -> dict:
+    """Réécrit le gold de chaque événement avant la purge, et note les refus."""
+    refus = {}
+    for event_id in session.scalars(select(Event.id)):
+        try:
+            gold.write_gold(session, event_id)
+        except ValueError as error:
+            refus[event_id] = str(error)
+    return refus
+
+
 def purge_all(session, days: int | None = None) -> dict:
     """Lance la purge complète et renvoie le détail."""
+    refus = refresh_gold(session)
     return {
+        "gold_non_actualise": refus,
         "commentaires": purge_database(session, days),
         "bronze": purge_bronze(days),
         "silver": purge_silver(days),
+        "gold_etiquettes": purge_gold(days),
     }
 
 

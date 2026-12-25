@@ -53,13 +53,28 @@ def write_bronze(
     return path
 
 
-def read_pages(event_id: str, video_id: str) -> list[dict]:
-    """Lit toutes les pages bronze d'une vidéo, du plus ancien au plus récent."""
+def read_dated_pages(event_id: str, video_id: str) -> list[tuple[date, dict]]:
+    """Lit les pages bronze d'une vidéo avec le jour de leur collecte.
+
+    Le jour vient du nom du fichier (``AAAA-MM-JJ.jsonl``) : c'est la date à
+    laquelle YouTube a été lu, donc celle qui compte pour la conservation. Les
+    pages vont du plus ancien jour au plus récent. Un fichier mal nommé est une
+    erreur : il ne doit pas rester dans la couche bronze.
+    """
     pages = []
     root = Path(config.DATA_DIR) / "bronze" / event_id / video_id
     for path in sorted(root.glob("*.jsonl")):
+        try:
+            day = date.fromisoformat(path.stem)
+        except ValueError as error:
+            raise ValueError(f"fichier bronze mal nommé : {path}") from error
         with path.open(encoding="utf-8") as handle:
             for line in handle:
                 if line.strip():
-                    pages.append(json.loads(line))
+                    pages.append((day, json.loads(line)))
     return pages
+
+
+def read_pages(event_id: str, video_id: str) -> list[dict]:
+    """Lit toutes les pages bronze d'une vidéo, du plus ancien au plus récent."""
+    return [page for _, page in read_dated_pages(event_id, video_id)]

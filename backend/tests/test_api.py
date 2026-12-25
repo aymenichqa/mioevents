@@ -4,6 +4,7 @@ import json
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -106,6 +107,7 @@ def test_import_continue_et_sans_doublon(client, monkeypatch):
         return [fake_page(video_id)]
 
     monkeypatch.setattr(youtube, "fetch_pages", fake_fetch)
+    monkeypatch.setattr(config, "YOUTUBE_API_KEY", "cle-youtube-test")
     first = client.post(f"/events/{event_id}/import", headers=HEADERS)
     assert first.status_code == 200
     statuts = {item["video_id"]: item["statut"] for item in first.json()["videos"]}
@@ -123,6 +125,78 @@ def test_import_continue_et_sans_doublon(client, monkeypatch):
     comments = client.get(f"/videos/{ok_id}/comments", headers=HEADERS).json()
     assert len(comments) == 1
     assert comments[0]["langue"] in {"fr", "en", "ar", "autre"}
+    # Le bronze du jour est remplacé : deux imports ne gardent qu'une copie des pages.
+    lignes = next(bronze_file.glob("*.jsonl")).read_text(encoding="utf-8").splitlines()
+    assert len(lignes) == 1
+    assert second.json()["a_analyser"] == 1
+    # L'import réécrit aussi le gold : le tableau de bord compte le commentaire.
+    assert second.json()["gold"] == "écrit"
+    tableau = client.get(f"/events/{event_id}/dashboard", headers=HEADERS).json()
+    assert tableau["perimetre"]["total"] == 1
+
+
+def test_import_sans_cle_youtube(client, monkeypatch):
+    """Sans clé YouTube, l'import est refusé clairement, sans rien écrire."""
+    monkeypatch.setattr(config, "YOUTUBE_API_KEY", "")
+    body = {"nom": "Sans cle", "competition": "Cle", "date": "2026-12-05",
+            "equipe_a": "Haut", "equipe_b": "Bas"}
+    event_id = client.post("/events", json=body, headers=HEADERS).json()["id"]
+    response = client.post(f"/events/{event_id}/import", headers=HEADERS)
+    assert response.status_code == 503
+    assert "YOUTUBE_API_KEY" in response.json()["detail"]
+
+
+def test_import_s_arrete_au_quota(client, monkeypatch):
+    """Un quota épuisé arrête la collecte : les vidéos suivantes ne sont pas lues."""
+    body = {"nom": "Quota", "competition": "Quota", "date": "2026-12-06",
+            "equipe_a": "Gauche", "equipe_b": "Droite"}
+    event_id = client.post("/events", json=body, headers=HEADERS).json()["id"]
+    for video_id in ("qqqqqqqqqq1", "qqqqqqqqqq2"):
+        client.post(f"/events/{event_id}/videos",
+                    json={"url": f"https://youtu.be/{video_id}"}, headers=HEADERS)
+    appels = []
+
+    def fake_fetch(video_id, api_key, max_pages=3):
+        appels.append(video_id)
+        raise youtube.QuotaDepasse("quota")
+
+    monkeypatch.setattr(youtube, "fetch_pages", fake_fetch)
+    monkeypatch.setattr(config, "YOUTUBE_API_KEY", "cle-youtube-test")
+    response = client.post(f"/events/{event_id}/import", headers=HEADERS)
+    assert response.status_code == 200
+    assert [item["statut"] for item in response.json()["videos"]] == ["quota", "quota"]
+    assert appels == ["qqqqqqqqqq1"]
+
+
+class FausseReponse:
+    """Réponse HTTP minimale : un code et un corps JSON."""
+
+    def __init__(self, status_code, body):
+        self.status_code = status_code
+        self.body = body
+
+    def json(self):
+        return self.body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise httpx.HTTPStatusError("erreur", request=None, response=None)
+
+
+@pytest.mark.parametrize(
+    ("raison", "attendue"),
+    [
+        ("commentsDisabled", youtube.CommentsDisabled),
+        ("quotaExceeded", youtube.QuotaDepasse),
+        ("forbidden", httpx.HTTPStatusError),
+    ],
+)
+def test_erreur_403_selon_la_raison(monkeypatch, raison, attendue):
+    """Un 403 se lit selon sa raison : commentaires coupés, quota ou autre erreur."""
+    corps = {"error": {"errors": [{"reason": raison}]}}
+    monkeypatch.setattr(youtube.httpx, "get", lambda *args, **kwargs: FausseReponse(403, corps))
+    with pytest.raises(attendue):
+        youtube.fetch_pages("abcdefghijk", "cle")
 
 
 def test_aucun_nom_auteur_apres_import(client, monkeypatch):
@@ -146,6 +220,7 @@ def test_aucun_nom_auteur_apres_import(client, monkeypatch):
     snippet["authorChannelUrl"] = "https://youtube.com/@nom_interdit"
     snippet["authorChannelId"] = {"value": "UCINTERDIT"}
     monkeypatch.setattr(youtube, "fetch_pages", lambda *args, **kwargs: [page])
+    monkeypatch.setattr(config, "YOUTUBE_API_KEY", "cle-youtube-test")
     assert client.post(f"/events/{event_id}/import", headers=HEADERS).status_code == 200
 
     bronze_dir = Path(config.DATA_DIR) / "bronze" / event_id / video_id

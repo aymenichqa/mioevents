@@ -60,30 +60,36 @@ def find_entities(texte: str, index: list[tuple[str, str, re.Pattern]]) -> set[s
     return {nom for nom, _, motif in index if motif.search(cible)}
 
 
-def top_entities(rows, seuil: float, event_id: str, folder: Path | None = None) -> dict:
-    """Compte les commentaires qui citent chaque entité et leur part de négatif.
+def count_entities(
+    rows, seuil: float, event_id: str, folder: Path | None = None
+) -> list[dict]:
+    """Compte les commentaires sûrs qui citent chaque entité, et les négatifs.
 
     Seuls les commentaires analysés, sûrs et non répétitifs comptent, comme pour
-    les termes. Une entité s'affiche à partir de ``MINIMUM`` commentaires.
+    les termes. Chaque ligne donne le nom, le type, les commentaires et les négatifs.
     """
-    entites = load_entities(event_id, folder)
-    index = entity_index(entites)
-    compte = {}
+    index = entity_index(load_entities(event_id, folder))
+    types = {nom: type_ for nom, type_, _ in index}
+    compte: dict[str, tuple[int, int]] = {}
     for row in terms.kept_rows(rows, seuil):
         for nom in find_entities(row.texte, index):
             total, negatifs = compte.get(nom, (0, 0))
             compte[nom] = (total + 1, negatifs + (row.sentiment == "negatif"))
-    types = {nom: type_ for nom, type_, _ in index}
-    liste = [
-        {
-            "nom": nom,
-            "type": types[nom],
-            "commentaires": total,
-            "negatifs": negatifs,
-        }
+    return [
+        {"nom": nom, "type": types[nom], "commentaires": total, "negatifs": negatifs}
         for nom, (total, negatifs) in compte.items()
-        if total >= MINIMUM
     ]
+
+
+def top_entities(rows, seuil: float, event_id: str, folder: Path | None = None) -> dict:
+    """Classe les entités citées dans un ensemble de commentaires."""
+    return rank_entities(count_entities(rows, seuil, event_id, folder), event_id, folder)
+
+
+def rank_entities(lignes: list[dict], event_id: str, folder: Path | None = None) -> dict:
+    """Classe les entités ; une entité s'affiche à partir de ``MINIMUM`` commentaires."""
+    entites = load_entities(event_id, folder)
+    liste = [dict(ligne) for ligne in lignes if ligne["commentaires"] >= MINIMUM]
     liste.sort(key=lambda item: (-item["commentaires"], -item["negatifs"], item["nom"]))
     return {
         "liste": liste[:NOMS_AFFICHES],

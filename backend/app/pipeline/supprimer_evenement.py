@@ -10,6 +10,7 @@ seulement après une sauvegarde.
 """
 
 import argparse
+import shutil
 
 from app.core import config
 from app.db.database import (
@@ -21,6 +22,7 @@ from app.db.database import (
     init_db,
     is_test_database,
 )
+from app.pipeline import gold
 
 
 def contenu(session, event_id: str) -> tuple[int, int]:
@@ -46,8 +48,13 @@ def supprimer(session, event_id: str) -> dict:
             f"refus : l'événement {event_id} a {videos} vidéo(s) "
             f"et {comments} commentaire(s)"
         )
+    if gold.partitions(event_id):
+        raise SystemExit(f"refus : l'événement {event_id} a des résultats dans le gold")
     nom = event.nom
     session.delete(event)
+    # Sans partition, le dossier gold ne garde que la fiche de l'événement.
+    if gold.event_dir(event_id).exists():
+        shutil.rmtree(gold.event_dir(event_id))
     return {"evenement": event_id, "nom": nom, "videos": 0, "commentaires": 0}
 
 

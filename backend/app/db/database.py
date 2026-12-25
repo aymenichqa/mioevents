@@ -87,3 +87,22 @@ class Comment(Base):
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
     video: Mapped[Video] = relationship(back_populates="comments")
+
+
+class Annotation(Base):
+    """Le ton donné à la main par un annotateur, pour entraîner le modèle.
+
+    Aucun texte n'est copié ici : le texte reste dans ``comment``. La purge des
+    30 jours retire l'annotation avec son commentaire.
+    """
+
+    __tablename__ = "annotation"
+
+    comment_id: Mapped[str] = mapped_column(primary_key=True)
+    annotateur: Mapped[str] = mapped_column(primary_key=True)
+    ton: Mapped[str]
+    ironie: Mapped[bool] = mapped_column(Boolean, default=False)
+    doute: Mapped[bool] = mapped_column(Boolean, default=False)
+    cree_le: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )

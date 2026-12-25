@@ -1,6 +1,5 @@
 """Tests du tableau de bord et de la reconstruction de la base depuis le silver."""
 
-import json
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -10,8 +9,7 @@ from fastapi.testclient import TestClient
 from app.core import config
 from app.db.database import Comment, Event, Session, Video
 from app.main import app
-from app.pipeline import rebuild, silver
-from app.pipeline.export import export_path
+from app.pipeline import gold, rebuild, silver
 
 HEADERS = {"x-api-key": "test-cle"}
 
@@ -65,7 +63,14 @@ def seed_event() -> str:
                     repetitif=repetitif,
                 )
             )
+    write_gold(event_id)
     return event_id
+
+
+def write_gold(event_id: str) -> dict:
+    """Écrit le gold d'un événement, comme l'étape gold du pipeline."""
+    with Session.begin() as session:
+        return gold.write_gold(session, event_id)
 
 
 def test_indicateurs_et_priorite(client):
@@ -120,6 +125,8 @@ def test_incertitude_suit_le_seuil(client, monkeypatch):
     """Un seuil plus haut passe les commentaires en incertain et vide les parts."""
     event_id = seed_event()
     monkeypatch.setattr(config, "SEUIL_CONFIANCE", 0.95)
+    # Le seuil est appliqué à l'écriture du gold : il faut le réécrire.
+    write_gold(event_id)
     body = client.get(f"/events/{event_id}/dashboard", headers=HEADERS).json()
     assert body["seuil_confiance"] == 0.95
     assert body["indicateurs"] == {
@@ -183,32 +190,32 @@ def test_reconstruction_depuis_silver(client, tmp_path):
         )
     silver.write_silver(event_id, video_id, rows)
 
-    export = {
-        "evenement": {
-            "id": event_id,
-            "nom": "Match reconstruit",
-            "competition": "Ligue test",
-            "date": "2026-12-09",
-            "suivi": True,
-        },
-        "videos": [
-            {
-                "id": video_id,
-                "titre": "Résumé reconstruit",
-                "chaine": "Chaîne B",
-                "source_type": "resume",
-                "statut": "importee",
-            }
-        ],
-        "commentaires": {
-            "reb-6": {"sentiment": "negatif", "sentiment_score": 0.88, "theme": None},
-            "reb-0": {"sentiment": "positif", "sentiment_score": 0.77, "theme": None},
-            "reb-5": {"sentiment": "neutre", "sentiment_score": 0.55, "theme": None},
-        },
-    }
-    path = export_path(event_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(export, ensure_ascii=False), encoding="utf-8")
+    event = Event(
+        id=event_id,
+        nom="Match reconstruit",
+        competition="Ligue test",
+        date=date(2026, 12, 9),
+        suivi=True,
+    )
+    video = Video(
+        id=video_id,
+        event_id=event_id,
+        titre="Résumé reconstruit",
+        chaine="Chaîne B",
+        source_type="resume",
+        statut="importee",
+    )
+    gold.write_meta(event, [video], "2026-12-09T23:00:00+00:00")
+    etiquettes = [
+        {"id": "reb-6", "video_id": video_id, "sentiment": "negatif",
+         "sentiment_score": 0.88, "theme": None},
+        {"id": "reb-0", "video_id": video_id, "sentiment": "positif",
+         "sentiment_score": 0.77, "theme": None},
+        {"id": "reb-5", "video_id": video_id, "sentiment": "neutre",
+         "sentiment_score": 0.55, "theme": None},
+    ]
+    partition = gold.event_dir(event_id) / f"{gold.PREFIXE}2026-12-09"
+    gold.write_table(partition / "etiquettes.parquet", etiquettes, gold.ETIQUETTES)
 
     result = rebuild.rebuild(event_id, vider=True)
     assert result["commentaires"] == 7

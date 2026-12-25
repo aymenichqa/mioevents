@@ -1,4 +1,4 @@
-"""Reconstruit la base depuis data/silver, avec le sentiment de data/gold s'il existe."""
+"""Reconstruit la base depuis data/silver, avec les étiquettes de data/gold si elles existent."""
 
 import argparse
 import re
@@ -9,8 +9,7 @@ from sqlalchemy import delete
 
 from app.core import config
 from app.db.database import Comment, Event, Session, Video, database_name, init_db, is_test_database
-from app.pipeline import silver
-from app.pipeline.export import read_export
+from app.pipeline import gold, silver
 from app.services.spam import mark_repetitive
 
 EVENT_ID_RE = re.compile(r"^(?P<competition>.+)-(?P<date>\d{4}-\d{2}-\d{2})-(?P<reste>.+)$")
@@ -47,8 +46,7 @@ def read_silver_event(event_id: str) -> list[dict]:
 def rebuild_event(session, event_id: str, vider: bool = False) -> dict:
     """Recrée un événement, ses vidéos et ses commentaires depuis le silver."""
     rows = read_silver_event(event_id)
-    gold = read_export(event_id)
-    meta = gold.get("evenement") or event_from_id(event_id)
+    meta = gold.read_meta(event_id) or event_from_id(event_id)
     event_date = meta.get("date")
     if isinstance(event_date, str):
         event_date = date.fromisoformat(event_date)
@@ -65,7 +63,7 @@ def rebuild_event(session, event_id: str, vider: bool = False) -> dict:
             suivi=meta.get("suivi", False),
         )
     )
-    videos = {item["id"]: item for item in gold.get("videos", [])}
+    videos = {item["id"]: item for item in meta.get("videos", [])}
     for row in rows:
         info = videos.get(row["video_id"], {})
         session.merge(
@@ -87,12 +85,13 @@ def rebuild_event(session, event_id: str, vider: bool = False) -> dict:
                 published_at=datetime.fromisoformat(row["published_at"]),
                 langue=row["langue"],
                 origine=row.get("origine") or "youtube",
+                fetched_at=silver.collecte_moment(row["collecte"]),
             )
         )
     session.flush()
     repetitifs = mark_repetitive(session, event_id=event_id)["repetitifs"]
     sentiments = 0
-    for comment_id, values in (gold.get("commentaires") or {}).items():
+    for comment_id, values in gold.read_etiquettes(event_id).items():
         comment = session.get(Comment, comment_id)
         if not comment or comment.repetitif or comment.langue not in LANGUES:
             continue

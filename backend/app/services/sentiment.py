@@ -73,7 +73,10 @@ def scope_query(query, event_id: str | None, video_id: str | None):
 def clear_out_of_perimeter(
     session, event_id: str | None = None, video_id: str | None = None
 ) -> int:
-    """Vide le sentiment hors périmètre : autre langue ou commentaire répétitif."""
+    """Vide le ton hors périmètre : autre langue ou commentaire répétitif.
+
+    Le score et le thème partent avec le ton : sans ton, ils ne veulent plus rien dire.
+    """
     rows = scope_query(session.query(Comment), event_id, video_id).filter(
         Comment.sentiment.isnot(None)
     )
@@ -81,6 +84,8 @@ def clear_out_of_perimeter(
     for row in rows:
         if row.repetitif or row.langue not in LANGUES:
             row.sentiment = None
+            row.sentiment_score = None
+            row.theme = None
             cleared += 1
     return cleared
 
@@ -90,12 +95,14 @@ def label_comments(
     event_id: str | None = None,
     video_id: str | None = None,
     recompute: bool = False,
+    suivi=None,
 ) -> dict:
     """Étiquette les commentaires fr, en et ar non répétitifs, par lots.
 
     Les commentaires hors périmètre perdent leur sentiment : ils restent non analysés.
     Par défaut seuls les commentaires sans sentiment sont traités ; ``recompute``
-    recalcule aussi les autres et remplit le score de confiance.
+    recalcule aussi les autres et remplit le score de confiance. ``suivi``, s'il
+    est donné, reçoit après chaque lot le nombre de commentaires traités et le total.
     """
     cleared = clear_out_of_perimeter(session, event_id, video_id)
     query = scope_query(session.query(Comment), event_id, video_id).filter(
@@ -114,6 +121,8 @@ def label_comments(
                 row.sentiment = result["sentiment"]
                 row.sentiment_score = result["score"]
                 total += 1
+        if suivi:
+            suivi(start + len(chunk), len(rows))
     return {"commentaires_etiquetes": total, "sentiment_vide": cleared}
 
 

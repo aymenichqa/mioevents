@@ -75,6 +75,8 @@ def test_label_comments_ecrit_en_base(monkeypatch):
                     langue=langue,
                     repetitif=repetitif,
                     sentiment=label,
+                    sentiment_score=0.9 if label else None,
+                    theme="joueurs" if label else None,
                 )
             )
     with Session.begin() as session:
@@ -87,3 +89,7 @@ def test_label_comments_ecrit_en_base(monkeypatch):
         assert labels["sent-2"] is None
         assert labels["sent-3"] is None
         assert labels["sent-4"] == "positif"
+        # Un ton vidé emporte son score et son thème.
+        sorti = session.get(Comment, "sent-2")
+        assert sorti.sentiment_score is None
+        assert sorti.theme is None

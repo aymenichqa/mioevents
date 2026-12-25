@@ -1,13 +1,14 @@
-"""Évalue la baseline et le modèle sur l'échantillon annoté à la main.
+"""Évalue la baseline et le modèle sur l'échantillon annoté.
 
 Usage, depuis la racine du projet, avec une base de test qui contient les
 commentaires de l'échantillon :
 
     cd backend && ../.venv/Scripts/python ../evaluation/evaluer.py
 
-Tant que deux personnes n'ont pas annoté toutes les lignes, le script affiche
-« annotation incomplète » et s'arrête : un Macro-F1 sur une partie de
-l'échantillon ne prouve rien.
+Le ton de référence est la colonne ``ton_final`` si elle existe, sinon
+``annotateur_1``. Tant que les deux annotateurs n'ont pas rempli toutes les
+lignes, le script affiche « annotation incomplète » et s'arrête : un Macro-F1
+sur une partie de l'échantillon ne prouve rien.
 
 Pour la robustesse, `--corpus` lit un corpus public au format CSV avec les
 colonnes `texte`, `ton` (positif, neutre, negatif) et `langue` (fr, en, ar). Les
@@ -44,7 +45,7 @@ def lire(path: Path) -> list[dict]:
 
 
 def annotees(lignes: list[dict]) -> list[dict]:
-    """Garde les lignes où deux personnes ont donné un ton connu."""
+    """Garde les lignes où les deux annotateurs ont donné un ton connu."""
     return [
         ligne
         for ligne in lignes
@@ -83,8 +84,8 @@ def lire_corpus(path: Path) -> list[dict]:
 def evaluer_corpus(path: Path) -> list[dict]:
     """Compare le modèle et la baseline sur un corpus public, langue par langue.
 
-    Les lignes dont le ton sort des trois classes, ou dont la langue n'est ni
-    française ni anglaise, sont écartées et comptées. Le corpus sert à mesurer la
+    Les lignes dont le ton sort des trois classes, ou dont la langue n'est ni le
+    français, ni l'anglais, ni l'arabe, sont écartées. Le corpus sert à mesurer la
     robustesse hors YouTube : ses textes ne viennent pas des commentaires du
     projet.
     """
@@ -92,7 +93,7 @@ def evaluer_corpus(path: Path) -> list[dict]:
 
     lignes = lire_corpus(path)
     if not lignes:
-        raise SystemExit("corpus vide : aucune ligne fr ou en avec un ton connu")
+        raise SystemExit("corpus vide : aucune ligne fr, en ou ar avec un ton connu")
     predictions = sentiment.analyze_batch([ligne["texte"] for ligne in lignes])
     mesures = []
     for langue in LANGUES:
@@ -103,7 +104,6 @@ def evaluer_corpus(path: Path) -> list[dict]:
         ]
         if not indices:
             continue
-        reference = [(lignes[position]["ton"], lignes[position]["ton"]) for position in indices]
         modele = [
             (lignes[position]["ton"], predictions[position]["sentiment"])
             for position in indices
@@ -118,7 +118,6 @@ def evaluer_corpus(path: Path) -> list[dict]:
                 "lignes": len(indices),
                 "modele": macro_f1(modele),
                 "baseline": macro_f1(lexique),
-                "accord_humain": cohen_kappa(reference),
             }
         )
     return mesures
@@ -175,42 +174,55 @@ def main() -> None:
     if len(pretes) < len(lignes):
         print(
             f"annotation incomplète : {len(pretes)} lignes sur {len(lignes)} "
-            "annotées par les deux personnes."
+            "annotées par les deux annotateurs."
         )
         print("Aucune mesure n'est affichée tant que l'annotation n'est pas complète.")
         return
 
     infos = contexte([ligne["id"] for ligne in pretes])
+    absentes = [ligne for ligne in pretes if not infos.get(ligne["id"], {}).get("sentiment")]
+    if absentes:
+        print(
+            f"{len(absentes)} commentaires de l'échantillon sont absents de la base "
+            "ou sans ton : ils sont exclus des mesures du modèle."
+        )
     accord = cohen_kappa([(ligne["annotateur_1"], ligne["annotateur_2"]) for ligne in pretes])
     print(f"Accord de Cohen entre annotateurs : {accord} sur {len(pretes)} lignes.")
 
     for langue in LANGUES:
-        sous = [ligne for ligne in pretes if infos.get(ligne["id"], {}).get("langue") == langue]
+        sous = [
+            ligne
+            for ligne in pretes
+            if infos.get(ligne["id"], {}).get("langue") == langue
+            and infos[ligne["id"]].get("sentiment")
+        ]
         if not sous:
             continue
         reference = [(ligne["annotateur_1"], ligne["annotateur_2"]) for ligne in sous]
         modele = [
             (
-                ligne["annotateur_1"],
-                infos.get(ligne["id"], {}).get("sentiment") or "neutre",
+                ligne.get("ton_final") or ligne["annotateur_1"],
+                infos[ligne["id"]]["sentiment"],
             )
             for ligne in sous
         ]
         lexique = [
-            (ligne["annotateur_1"], baseline.predict(ligne["texte"])) for ligne in sous
+            (ligne.get("ton_final") or ligne["annotateur_1"], baseline.predict(ligne["texte"]))
+            for ligne in sous
         ]
         print(
             f"{langue} : {len(sous)} lignes, Macro-F1 modèle {macro_f1(modele)}, "
-            f"baseline {macro_f1(lexique)}, accord humain {cohen_kappa(reference)}."
+            f"baseline {macro_f1(lexique)}, accord entre annotateurs {cohen_kappa(reference)}."
         )
 
     triplets = [
         (
-            ligne["annotateur_1"],
-            infos.get(ligne["id"], {}).get("sentiment") or "neutre",
-            infos.get(ligne["id"], {}).get("score") or 0.0,
+            ligne.get("ton_final") or ligne["annotateur_1"],
+            infos[ligne["id"]]["sentiment"],
+            infos[ligne["id"]]["score"] or 0.0,
         )
         for ligne in pretes
+        if infos.get(ligne["id"], {}).get("sentiment")
     ]
     print("Courbe confiance / précision du modèle :")
     print("seuil  commentaires  précision  couverture")

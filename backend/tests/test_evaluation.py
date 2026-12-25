@@ -43,3 +43,28 @@ def test_baseline_lexique_et_emojis():
     assert baseline.predict("L'arbitre est nul, honteux") == "negatif"
     assert baseline.predict("Le match commence à 21 heures") == "neutre"
     assert baseline.predict("Merci mais mauvais") == "neutre"
+
+
+def test_arbitrage_ton_majoritaire(tmp_path, monkeypatch):
+    """L'arbitre départage les désaccords ; trois tons différents donnent neutre et doute."""
+    import assembler
+
+    monkeypatch.setattr(assembler, "ANNOTATION", tmp_path)
+    monkeypatch.setattr(assembler, "ECHANTILLON", tmp_path / "echantillon.csv")
+    lignes = [
+        {"id": "a", "texte": "t", "annotateur_1": "positif", "annotateur_2": "positif",
+         "ironie": "", "doute": ""},
+        {"id": "b", "texte": "t", "annotateur_1": "positif", "annotateur_2": "negatif",
+         "ironie": "", "doute": ""},
+        {"id": "c", "texte": "t", "annotateur_1": "positif", "annotateur_2": "negatif",
+         "ironie": "", "doute": ""},
+    ]
+    assembler.ecrire(tmp_path / "echantillon.csv", lignes)
+    reponse = tmp_path / "arbitre.txt"
+    reponse.write_text("b;negatif\nc;neutre\n", encoding="utf-8")
+    assembler.arbitrer(reponse)
+    final = {ligne["id"]: ligne for ligne in assembler.lire_csv(tmp_path / "echantillon.csv")}
+    assert final["a"]["ton_final"] == "positif"
+    assert final["b"]["ton_final"] == "negatif"
+    assert final["c"]["ton_final"] == "neutre"
+    assert final["c"]["doute"] == "oui"
